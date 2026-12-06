@@ -15,7 +15,9 @@ import "@fontsource/tajawal/arabic-500.css";
 import "../globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { I18nProvider } from "@/i18n/I18nProvider";
-import { LOCALES, LOCALE_META, alternates, getDictionary, hasLocale } from "@/i18n";
+import { LOCALES, LOCALE_META, getDictionary, hasLocale } from "@/i18n";
+import { STORE } from "@/lib/config";
+import { pageMeta } from "@/lib/seo";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -33,15 +35,21 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = getDictionary(lang);
+  // Defaults for every page. No canonical / og:url here: each page sets its own (a 404 must not claim "/").
+  const { alternates: _a, ...home } = pageMeta(lang, { description: t.meta.description, path: "/" });
   return {
-    title: { default: t.meta.title, template: "%s · AFNAR" },
-    description: t.meta.description,
-    alternates: alternates(lang),
-    openGraph: {
-      title: t.meta.ogTitle,
-      description: t.meta.ogDescription,
-      locale: LOCALE_META[lang].og,
-      type: "website",
+    ...home,
+    // Relative links in metadata (canonical, share images) resolve against the public domain
+    metadataBase: new URL(STORE.url),
+    title: { default: t.meta.title, template: `%s · ${STORE.name}` },
+    applicationName: STORE.name,
+    openGraph: { ...home.openGraph, url: undefined, description: t.meta.ogDescription },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+    formatDetection: { telephone: false, email: false, address: false },
+    // Ownership proof for Google Search Console / Bing Webmaster Tools (set in Netlify when you sign up)
+    verification: {
+      ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+      ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
     },
   };
 }
@@ -66,9 +74,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <I18nProvider locale={lang}>
           <CatalogProvider products={products} categories={categories}>
             <CartProvider>
+              <a href="#main" className="skip-link">{getDictionary(lang).nav.skipToContent}</a>
               <AnnouncementBar locale={lang} />
               <Header />
-              <main>{children}</main>
+              <main id="main" tabIndex={-1} className="outline-none">{children}</main>
               <Footer locale={lang} categories={categories} comingSoon={[...comingSoonSlugs(categories, products)]} />
               <CartDrawer />
               <WhatsAppFloat />

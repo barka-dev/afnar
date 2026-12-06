@@ -150,11 +150,46 @@ export default function ProductDetail({ product }: { product: Product }) {
     },
   ];
 
+  // Colour choice. Shown twice: right under the photo on phones (so the photo changes in view while choosing),
+  // and in the product info on tablets and desktops. Only one is ever displayed.
+  const colorPicker = (
+    <>
+      <p className="text-[0.68rem] uppercase tracking-[0.22em]">
+        {t.common.color} : <span className="text-muted">{colorLabel(color, locale)}</span>
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3 md:mt-4 md:gap-4">
+        {product.colors.map((c) => {
+          const ok = isColorAvailable(product, c);
+          const selected = c.name === colorName;
+          return (
+            <button
+              key={c.name}
+              type="button"
+              onClick={() => ok && chooseColor(c.name)}
+              disabled={!ok}
+              title={ok ? colorLabel(c, locale) : `${colorLabel(c, locale)} — ${t.common.unavailable}`}
+              aria-label={ok ? colorLabel(c, locale) : `${colorLabel(c, locale)}, ${t.common.unavailable}`}
+              aria-pressed={selected}
+              className={`relative aspect-square h-11 w-11 shrink-0 rounded-full p-[3px] transition-all duration-300 ${
+                ok ? "hover:scale-110" : "crossed cursor-not-allowed [--cross-width:1px]"
+              } ${selected ? "ring-1 ring-ink" : "ring-1 ring-stone"}`}
+            >
+              <span className={`block h-full w-full rounded-full ${ok ? "" : "opacity-35 grayscale"}`} style={{ background: c.hex }} />
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
-    <section className="mx-auto grid max-w-7xl gap-8 px-0 pt-4 sm:px-5 sm:pt-8 md:grid-cols-2 md:gap-10 md:px-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+    <section className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-0 pt-4 sm:px-5 sm:pt-8 md:grid-cols-2 md:gap-10 md:px-10 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
       {/* ——— Gallery ——— */}
       <div className="md:sticky md:top-24 md:self-start">
         <div className="flex flex-col-reverse gap-3 lg:flex-row lg:gap-4">
+          {/* Phones: the colours under the thumbnails. This column is flex-col-reverse there, so it reads
+              photo → thumbnails → colours, all within one screen. */}
+          <div className="px-4 pt-1 md:hidden">{colorPicker}</div>
           <div className="flex justify-center gap-3 overflow-x-auto px-4 py-1 sm:justify-start sm:px-1 lg:max-h-[78svh] lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:py-1">
             {slides.map((i) => (
               <button
@@ -182,8 +217,9 @@ export default function ProductDetail({ product }: { product: Product }) {
               </button>
             ))}
           </div>
+          {/* Phones: the photo leaves room (15rem) for the compact header, the thumbnails and the colours on the same screen */}
           <div
-            className={`group relative aspect-[3/4] max-h-[78svh] flex-1 touch-pan-y overflow-hidden bg-sand md:max-h-none ${currentVideo ? "" : "cursor-zoom-in"}`}
+            className={`group relative aspect-[3/4] max-h-[calc(100svh-15rem)] flex-1 touch-pan-y overflow-hidden bg-sand md:max-h-none ${currentVideo ? "" : "cursor-zoom-in"}`}
             // Magnifier (mouse only), on photos and on the illustration alike: the image zooms in around the
             // cursor and follows it. Not on videos, which have their own controls.
             onPointerEnter={(e) => {
@@ -281,37 +317,8 @@ export default function ProductDetail({ product }: { product: Product }) {
 
         <div className="my-6 h-px bg-stone/70 sm:my-8" />
 
-        {/* Colours */}
-        <div>
-          <p className="text-[0.68rem] uppercase tracking-[0.22em]">
-            {t.common.color} : <span className="text-muted">{colorLabel(color, locale)}</span>
-          </p>
-          <div className="mt-4 flex flex-wrap gap-4">
-            {product.colors.map((c) => {
-              const ok = isColorAvailable(product, c);
-              const selected = c.name === colorName;
-              return (
-                <button
-                  key={c.name}
-                  type="button"
-                  onClick={() => ok && chooseColor(c.name)}
-                  disabled={!ok}
-                  title={ok ? colorLabel(c, locale) : `${colorLabel(c, locale)} — ${t.common.unavailable}`}
-                  aria-label={ok ? colorLabel(c, locale) : `${colorLabel(c, locale)}, ${t.common.unavailable}`}
-                  aria-pressed={selected}
-                  className={`relative h-11 w-11 rounded-full p-[3px] transition-all duration-300 ${
-                    ok ? "hover:scale-110" : "crossed cursor-not-allowed [--cross-width:1px]"
-                  } ${selected ? "ring-1 ring-ink" : "ring-1 ring-stone"}`}
-                >
-                  <span
-                    className={`block h-full w-full rounded-full ${ok ? "" : "opacity-35 grayscale"}`}
-                    style={{ background: c.hex }}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Colours (tablet / desktop; on phones they sit right under the photo, see the gallery) */}
+        <div className="hidden md:block">{colorPicker}</div>
 
         {/* Sizes (one-size products: just the label, no buttons, no size guide) */}
         <div className="mt-8 scroll-mt-28" ref={sizesRef}>

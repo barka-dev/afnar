@@ -22,7 +22,7 @@ export default function AdminNav({ newOrders }: { newOrders: number }) {
     <aside className="sticky top-0 z-30 border-b border-stone/70 bg-ivory/95 backdrop-blur lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-e">
       <div className="flex h-14 items-center justify-between px-4 lg:h-20 lg:px-6">
         <Link href="/admin" className="flex items-center gap-3 leading-none">
-          <Logo variant="secondary" label={STORE.name} className="h-10 lg:h-12" />
+          <Logo variant="secondary" label={STORE.name} className="h-10 text-gold-logo lg:h-12" />
           <span>
             <span dir="ltr" className="font-serif text-2xl tracking-[0.3em]">
               {STORE.name}

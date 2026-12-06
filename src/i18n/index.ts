@@ -2,6 +2,7 @@ import type { Dictionary } from "./dictionaries/types";
 import ar from "./dictionaries/ar";
 import { SHIPPING } from "@/lib/config";
 import { cityLabel } from "@/lib/cities";
+import { groupThousands } from "@/lib/format";
 import { LOCALES, LOCALE_META, localePath, type Locale } from "./config";
 
 export type { Dictionary };
@@ -15,8 +16,8 @@ export function getDictionary(locale: Locale): Dictionary {
 
 /** 1290 -> "1 290 DH" / "1 290 درهم" (deterministic on server and client) */
 export function formatPrice(value: number, locale: Locale): string {
-  const rounded = Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${rounded} ${DICTIONARIES[locale].common.currency}`;
+  // No-break spaces (see groupThousands): a normal space would split the number in Arabic text ("000 1")
+  return `${groupThousands(value)}${String.fromCharCode(0xa0)}${DICTIONARIES[locale].common.currency}`;
 }
 
 /** "2026-11-08" -> "8 novembre 2026" / "8 نونبر 2026" (deterministic on server and client) */
@@ -43,7 +44,10 @@ export function shippingText(locale: Locale) {
 export function alternates(locale: Locale, path: string = "/") {
   return {
     canonical: localePath(locale, path),
-    languages: Object.fromEntries(LOCALES.map((l) => [LOCALE_META[l].htmlLang, localePath(l, path)])),
+    languages: {
+      ...Object.fromEntries(LOCALES.map((l) => [LOCALE_META[l].htmlLang, localePath(l, path)])),
+      "x-default": localePath(LOCALES[0], path),
+    },
   };
 }
 

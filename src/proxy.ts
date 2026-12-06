@@ -41,7 +41,10 @@ export async function proxy(request: NextRequest) {
 
   // Clean address (/boutique, /produit/x, /) → served by the Arabic pages in src/app/[lang]. The address bar does not change.
   url.pathname = `/${DEFAULT_LOCALE}${pathname === "/" ? "" : pathname}`;
-  return NextResponse.rewrite(url);
+  const res = NextResponse.rewrite(url);
+  // Test copies (Netlify deploy previews, *.netlify.app) stay out of search results: only afnarhijab.com is indexed
+  if (request.nextUrl.hostname.endsWith(".netlify.app")) res.headers.set("X-Robots-Tag", "noindex");
+  return res;
 }
 
 export const config = {

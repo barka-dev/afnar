@@ -25,13 +25,16 @@ function pick(reviews: Review[]): Review[] {
   return chosen.slice(0, SHOW).sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Short "Avis" section on the home page. Renders nothing until there are reviews. */
-export default function HomeReviews({ reviews }: { reviews: Review[] }) {
+/**
+ * Short reviews section: on the home page (a varied pick of 3) and on a product page (`all`: every review of
+ * that product, which is also what its structured data rates). Renders nothing until there are reviews.
+ */
+export default function HomeReviews({ reviews, title, all = false }: { reviews: Review[]; title?: string; all?: boolean }) {
   const { t, href } = useI18n();
   const h = t.home;
   const tr = t.reviews;
   const stats = useMemo(() => reviewStats(reviews), [reviews]);
-  const shown = useMemo(() => pick(reviews), [reviews]);
+  const shown = useMemo(() => (all ? [...reviews].sort((a, b) => b.date.localeCompare(a.date)) : pick(reviews)), [reviews, all]);
   const [viewer, setViewer] = useState<{ id: string; index: number } | null>(null);
   const open = viewer ? shown.find((r) => r.id === viewer.id) : undefined;
 
@@ -42,7 +45,7 @@ export default function HomeReviews({ reviews }: { reviews: Review[] }) {
       <Reveal className="flex flex-col items-start justify-between gap-5 sm:gap-6 md:flex-row md:items-end">
         <div>
           <p className="eyebrow">{tr.eyebrow}</p>
-          <h2 className="mt-4 font-serif text-4xl font-light md:text-5xl">{h.reviewsTitle}</h2>
+          <h2 className="mt-4 font-serif text-4xl font-light md:text-5xl">{title ?? h.reviewsTitle}</h2>
           <div className="mt-4 flex items-center gap-3">
             <Stars value={stats.average} label={tr.starsAria(Number(stats.average.toFixed(1)))} className="h-4 w-4" />
             <p className="text-sm text-muted">

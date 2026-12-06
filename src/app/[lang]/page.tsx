@@ -7,11 +7,22 @@ import { ArrowIcon, CashIcon, ChatIcon, ExchangeIcon, StarMotif, TruckIcon } fro
 import Image from "next/image";
 import { categoryDescription, categoryName, comingSoonSlugs } from "@/lib/products";
 import { getCategories, getProducts, getReviews } from "@/lib/server/catalog";
+import type { Metadata } from "next";
 import { getDictionary, hasLocale, localePath, shippingText } from "@/i18n";
+import JsonLd from "@/components/JsonLd";
+import { pageMeta, storeLd, websiteLd } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import HomeReviews from "@/components/reviews/HomeReviews";
 
 const PROMISE_ICONS = [CashIcon, TruckIcon, ExchangeIcon, ChatIcon];
+
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  const t = getDictionary(lang);
+  // No `title`: the layout's default title (without the " · AFNAR" suffix) is the home page title
+  return pageMeta(lang, { description: t.meta.description, path: "/" });
+}
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -26,6 +37,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
+      <JsonLd data={[storeLd(lang), websiteLd(lang)]} />
       {/* ——— Hero: full-width cover photo (public/hero/cover.jpg) with the text over it ——— */}
       <HeroCover
         eyebrow={h.eyebrow}

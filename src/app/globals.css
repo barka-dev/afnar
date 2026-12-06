@@ -9,10 +9,12 @@
   --color-sand: #efe9e1;
   --color-stone: #d9cfc1;
   --color-ink: #1a1714;
-  --color-cream: #f1e8cf; /* the logo on dark backgrounds only */
+  --color-cream: #f1e8cf; /* one-colour logo on dark backgrounds (the brand logo colour is gold, see gold-logo / gold-light) */
   --color-muted: #6f675e;
   --color-gold: #b08d57;
-  --color-gold-dark: #8c6d3f;
+  --color-gold-dark: #7d6138; /* gold for text on light backgrounds: at least 4.5:1 on ivory, sand, white and gold/15 (WCAG AA) */
+  --color-gold-logo: #8c6d3f; /* the brand logo colour on light backgrounds (logos are exempt from text contrast) */
+  --color-gold-light: #c9a66b; /* the logo on dark backgrounds (footer) */
   --color-sold: #c62828;
 
   --ease-luxe: cubic-bezier(0.2, 0.65, 0.2, 1);
@@ -71,9 +73,27 @@
   select {
     touch-action: manipulation;
   }
+  /* 2px, at least 3:1 against ivory/sand (WCAG 2.4.7 / 1.4.11); light gold on dark sections */
   :focus-visible {
-    outline: 1px solid var(--color-gold);
+    outline: 2px solid var(--color-gold-dark);
     outline-offset: 3px;
+  }
+  :where(.bg-ink, .bg-ink *):focus-visible {
+    outline-color: var(--color-gold-light);
+  }
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    background: var(--color-ink);
+    color: var(--color-ivory);
+    font-size: 0.95rem;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus {
+    transform: none;
   }
 
   /* —— Arabic / RTL ——
@@ -301,6 +321,7 @@
   .field:focus {
     outline: none;
     border-color: var(--color-ink);
+    box-shadow: 0 1px 0 0 var(--color-ink); /* a 2px line: clearly visible focus */
   }
   .field[aria-invalid="true"] {
     border-color: var(--color-sold);
@@ -315,6 +336,11 @@
   }
 }
 
+/* Announcement ticker paused with its button (outside @layer: the animate-marquee utility resets play-state) */
+[data-paused] .marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -322,6 +348,23 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* the announcement ticker stands still instead of jumping */
+  .marquee-track {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.4rem;
+  }
+  .marquee-track > ul {
+    flex-shrink: 1;
+  }
+  .marquee-track > [aria-hidden] {
+    display: none;
+  }
+  .marquee-toggle {
+    display: none;
   }
   .reveal {
     opacity: 1;

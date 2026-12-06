@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { SHIPPING } from "@/lib/config";
 import { CloseIcon, CashIcon } from "./Icons";
@@ -10,13 +10,16 @@ import QuantityControl from "./QuantityControl";
 import { useI18n } from "@/i18n/I18nProvider";
 import { colorLabel, productName, sizeLabel } from "@/lib/products";
 import { useScrollLock } from "@/lib/useScrollLock";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 export default function CartDrawer() {
   const { t, locale, price: formatPrice, href } = useI18n();
   const c = t.cart;
   const { items, isOpen, closeCart, subtotal, updateQty, removeItem, count } = useCart();
 
+  const panel = useRef<HTMLElement>(null);
   useScrollLock(isOpen);
+  useDialogFocus(isOpen, panel);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -35,9 +38,12 @@ export default function CartDrawer() {
         className={`absolute inset-0 bg-ink/40 backdrop-blur-[2px] transition-opacity duration-500 ${isOpen ? "opacity-100" : "opacity-0"}`}
       />
       <aside
+        ref={panel}
+        tabIndex={-1}
         role="dialog"
+        aria-modal="true"
         aria-label={c.dialog}
-        className={`absolute end-0 top-0 flex h-dvh w-full max-w-md flex-col bg-ivory shadow-2xl transition-transform duration-700 ease-[var(--ease-luxe)] ${
+        className={`absolute end-0 top-0 flex h-dvh outline-none w-full max-w-md flex-col bg-ivory shadow-2xl transition-transform duration-700 ease-[var(--ease-luxe)] ${
           isOpen ? "translate-x-0" : "translate-x-full rtl:-translate-x-full"
         }`}
       >

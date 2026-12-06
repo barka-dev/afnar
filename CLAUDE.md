@@ -38,6 +38,7 @@ Run `npm run lint` after changes. Use npm (`package-lock.json`); there is no pnp
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Order notifications; chat id can be a comma-separated list. If unset: dev logs orders to the terminal, production refuses them. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Store WhatsApp for contact links (`2126XXXXXXXX`). |
 | `SECRETS_SCAN_OMIT_KEYS` | Netlify only: `NEXT_PUBLIC_WHATSAPP_NUMBER,R2_PUBLIC_URL,SITE_URL,R2_BUCKET`. These public values end up in the built pages; without this, Netlify's secret scanning fails the build ("Build script returned non-zero exit code: 2"). Add any new public env var here. |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional: search-console ownership `<meta>` tags. Prefer the DNS TXT method in Cloudflare instead; if you use these, add them to `SECRETS_SCAN_OMIT_KEYS` (they end up in the pages). |
 | `SITE_URL` | Base for the dashboard link in Telegram messages (`https://afnarhijab.com`); falls back to Netlify's `URL`. |
 
 ## Layout
@@ -129,9 +130,24 @@ The browser sends only slugs, colours, sizes, quantities and customer details. T
 - Middleware is `src/proxy.ts` (exported `proxy` function), not `middleware.ts`.
 
 ### Styling
-- Design tokens are in `@theme` in `globals.css`: colours `ivory`, `sand`, `stone`, `ink`, `muted`, `gold`, `gold-dark`, `sold` (red for sold out); fonts `font-serif` (Cormorant Garamond / Amiri) and `font-sans` (Jost / Tajawal). Fonts are self-hosted with `@fontsource`, imported in `[lang]/layout.tsx`.
+- Design tokens are in `@theme` in `globals.css`: colours `ivory`, `sand`, `stone`, `ink`, `muted`, `gold`, `gold-dark`, `gold-light`, `cream`, `sold` (red for sold out); the logo is gold: `text-gold-dark` on light backgrounds, `text-gold-light` on dark ones; fonts `font-serif` (Cormorant Garamond / Amiri) and `font-sans` (Jost / Tajawal). Fonts are self-hosted with `@fontsource`, imported in `[lang]/layout.tsx`.
 - Products without photos fall back to an SVG illustration (`AbayaArt`), picked by `cut` and tinted with the colour's `hex`.
 - `next.config.ts`: `images.unoptimized: true` (photos are already resized to 2000px WebP in the browser before upload; optimizing on Netlify would cost credits). Remote images: the `R2_PUBLIC_URL` host, plus the old `*.public.blob.vercel-storage.com` until the media migration has run in production.
+
+### SEO
+- The public domain is `STORE.url` in `src/lib/config.ts` (`https://afnarhijab.com`): `metadataBase`, canonical links, sitemap and JSON-LD use it, never the request host.
+- Every indexable page sets its metadata with `pageMeta(lang, { title, description, path, images?, noindex? })` from `src/lib/seo.ts` (title, description, canonical, Open Graph, X card). The layout gives defaults only (no canonical, so a 404 never claims "/"). Default share picture: `public/og-image.jpg` (1200×630).
+- Structured data (`<JsonLd>`, builders in `seo.ts`): home `OnlineStore` + `WebSite`; shop and each category `BreadcrumbList` + `ItemList`; product `Product` (price MAD, stock, delivery, exchange policy, rating from the reviews linked to it) + `BreadcrumbList`. Keep it in step with what the page shows (price, stock), as Google requires.
+- Categories are indexable pages: `/boutique?categorie=<slug>` has its own title, description and canonical.
+- `src/app/sitemap.ts` (home, shop, categories with products, every product with its photos, reviews, exchange; revalidated hourly), `robots.ts` (blocks `/admin`, `/api/`, `/commande`, `/merci`), `manifest.ts`. `/commande` and `/merci` are `noindex`; `proxy.ts` sends `X-Robots-Tag: noindex` on `*.netlify.app` (deploy previews).
+- A new public page: add it to `sitemap.ts` and give it `pageMeta`.
+
+### Accessibility (WCAG 2.2 AA)
+- Text contrast at least 4.5:1 (3:1 for large text and icons). Gold text on light backgrounds is `text-gold-dark` (`#7d6138`); `gold` and `gold-logo` (`#8c6d3f`, the logo) are for lines, icons and the logo only. Grey text: `text-muted` at its lightest. On ink: `text-ivory/60` or stronger, gold as `gold-light`.
+- Focus: the global 2px `:focus-visible` outline in `globals.css`; don't remove outlines without a visible replacement. Skip link («الانتقال إلى المحتوى») targets `<main id="main">`.
+- Overlays (menu, cart, size guide) are `role="dialog" aria-modal="true"` with `tabIndex={-1}` and `useDialogFocus(open, ref)` (`src/lib/useDialogFocus.ts`: moves focus in, keeps Tab inside, gives it back) plus Escape to close.
+- Motion: the announcement ticker has a pause button (`MarqueeToggle`) and stands still under `prefers-reduced-motion`. New animations must stop or shorten under that media query too.
+- Every icon-only button needs an `aria-label`; several `<nav>`s need distinct `aria-label`s. Pages must not scroll sideways at 320 px (grid columns: `minmax(0,1fr)` when a child scrolls horizontally).
 
 ## Where to change common things
 

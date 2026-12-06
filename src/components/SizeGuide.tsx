@@ -1,28 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SIZE_GUIDE } from "@/lib/products";
 import { CloseIcon } from "./Icons";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useScrollLock } from "@/lib/useScrollLock";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 export default function SizeGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const g = t.sizeGuide;
+  const panel = useRef<HTMLDivElement>(null);
   useScrollLock(open);
+  useDialogFocus(open, panel);
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [open, onClose]);
 
   return (
     <div className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-5 ${open ? "visible" : "invisible"}`}>
       <div onClick={onClose} className={`absolute inset-0 bg-ink/40 transition-opacity duration-500 ${open ? "opacity-100" : "opacity-0"}`} />
       <div
+        ref={panel}
+        tabIndex={-1}
         role="dialog"
+        aria-modal="true"
         aria-label={g.title}
-        className={`relative max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain bg-ivory px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-7 transition-all duration-500 ease-[var(--ease-luxe)] sm:max-h-[90dvh] sm:p-8 md:p-12 ${
+        className={`relative outline-none max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain bg-ivory px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-7 transition-all duration-500 ease-[var(--ease-luxe)] sm:max-h-[90dvh] sm:p-8 md:p-12 ${
           open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0 sm:translate-y-6"
         }`}
       >

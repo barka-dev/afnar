@@ -352,17 +352,18 @@ export default function CheckoutForm() {
                 <dt className="text-muted">{tc.subtotal}</dt>
                 <dd>{formatPrice(subtotal)}</dd>
               </div>
-              <div className="flex justify-between">
+              {/* notes are extra <dd>s of the delivery entry (a <dl> may only hold dt/dd groups) */}
+              <div className="flex flex-wrap justify-between gap-y-3">
                 <dt className="text-muted">
                   {tc.delivery}
                   {form.city ? ` · ${cityLabel(form.city, locale)}` : ""}
                 </dt>
                 <dd>{!form.city ? tc.byCity : shipping === 0 ? t.shipping.free : formatPrice(shipping)}</dd>
+                {form.city && <dd className="basis-full text-xs text-muted">{tc.estimated(deliveryDelay(form.city, locale))}</dd>}
+                {subtotal < SHIPPING.freeThreshold && (
+                  <dd className="basis-full text-xs text-gold-dark">{tc.freeFrom(formatPrice(SHIPPING.freeThreshold))}</dd>
+                )}
               </div>
-              {form.city && <p className="text-xs text-muted">{tc.estimated(deliveryDelay(form.city, locale))}</p>}
-              {subtotal < SHIPPING.freeThreshold && (
-                <p className="text-xs text-gold-dark">{tc.freeFrom(formatPrice(SHIPPING.freeThreshold))}</p>
-              )}
               <div className="flex items-baseline justify-between border-t border-stone/70 pt-4">
                 <dt className="text-[0.68rem] uppercase tracking-[0.22em]">{tc.toPay}</dt>
                 <dd className="font-serif text-3xl">{formatPrice(total)}</dd>

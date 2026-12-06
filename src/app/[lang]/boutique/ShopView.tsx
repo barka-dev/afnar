@@ -112,7 +112,7 @@ export default function ShopView({ initialCategory }: { initialCategory: string 
         </div>
       </div>
 
-      <p className="mt-5 text-xs text-muted sm:mt-8">{sh.count(products.length)}</p>
+      <h2 className="mt-5 text-xs font-normal text-muted sm:mt-8">{sh.count(products.length)}</h2>
 
       <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-10 sm:mt-6 sm:gap-x-5 sm:gap-y-14 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4 xl:gap-x-8">
         {products.map((p, i) => (

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 /* The official AFNAR logos (../branding/assets/logo), drawn as a CSS mask so they take
-   the current text colour: ink on light backgrounds, cream (text-cream) on dark ones. */
+   the current text colour. Brand colour is gold: text-gold-logo on light backgrounds, text-gold-light on dark ones. */
 const LOGOS = {
   primary: { src: "/brand/afnar-logo-primary.svg", ratio: "593 / 523" }, // figure + «أفنار»
   secondary: { src: "/brand/afnar-logo-secondary.svg", ratio: "377 / 696" }, // figure alone

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { alternates, getDictionary, hasLocale } from "@/i18n";
+import { getDictionary, hasLocale } from "@/i18n";
+import { pageMeta } from "@/lib/seo";
 import { EXCHANGE, STORE } from "@/lib/config";
 import { CheckIcon, CloseIcon, ExchangeIcon, StarMotif, WhatsAppIcon } from "@/components/Icons";
 
@@ -8,7 +9,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/echange">)
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = getDictionary(lang);
-  return { title: t.meta.exchangeTitle, description: t.meta.exchangeDescription, alternates: alternates(lang, "/echange") };
+  return pageMeta(lang, { title: t.meta.exchangeTitle, description: t.meta.exchangeDescription, path: "/echange" });
 }
 
 export default async function ExchangePolicyPage({ params }: PageProps<"/[lang]/echange">) {
@@ -87,7 +88,7 @@ export default async function ExchangePolicyPage({ params }: PageProps<"/[lang]/
         <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {x.steps.map(([title, text], i) => (
             <li key={title} className="border-t border-stone/70 pt-5">
-              <p className="font-serif text-4xl font-light leading-none text-gold" dir="ltr">
+              <p className="font-serif text-4xl font-light leading-none text-gold-dark" dir="ltr">
                 {String(i + 1).padStart(2, "0")}
               </p>
               <p className="mt-4 text-[0.7rem] uppercase tracking-[0.2em]">{title}</p>

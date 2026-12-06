@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { BagIcon, CloseIcon, MenuIcon } from "./Icons";
 import Logo from "./Logo";
 import { STORE } from "@/lib/config";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useScrollLock } from "@/lib/useScrollLock";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 export default function Header() {
   const pathname = usePathname();
@@ -19,6 +20,7 @@ export default function Header() {
     { href: href("/avis"), label: t.nav.reviews },
     { href: href("/#maison"), label: t.nav.maison },
     { href: href("/#commander"), label: t.nav.howToOrder },
+    { href: href("/echange"), label: t.nav.exchange },
   ];
   const { count, openCart, hydrated } = useCart();
   const [scrolled, setScrolled] = useState(false);
@@ -26,7 +28,13 @@ export default function Header() {
   const [bump, setBump] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    // Two thresholds, further apart than the header's change in height (~62–76 px: full logo → figure only).
+    // With a single threshold, shrinking moved the page up, the browser's scroll fell back under the threshold,
+    // the header grew again… and it flickered in a loop just below the top of the page.
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled((was) => (was ? y > 10 : y > 120));
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -34,6 +42,8 @@ export default function Header() {
 
   useEffect(() => setMenuOpen(false), [pathname]);
   useScrollLock(menuOpen);
+  const menu = useRef<HTMLDivElement>(null);
+  useDialogFocus(menuOpen, menu);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -71,7 +81,7 @@ export default function Header() {
           >
             <MenuIcon />
           </button>
-          <nav className="hidden gap-8 lg:flex">
+          <nav className="hidden gap-8 lg:flex" aria-label={t.nav.mainAria}>
             {NAV.slice(0, 3).map((n) => (
               <Link
                 key={n.href}
@@ -88,16 +98,21 @@ export default function Header() {
         <Link href={href("/")} className="flex justify-center" aria-label={t.nav.homeAria(STORE.name)}>
           {/* Full logo at the top of the page; the figure alone once the header shrinks (brand minimums: 120 px wide / 40 px high) */}
           {scrolled ? (
-            <Logo variant="secondary" className="h-11 animate-fade-in" />
+            <Logo variant="secondary" className="h-11 animate-fade-in text-gold-logo" />
           ) : (
-            <Logo className="w-[120px] md:w-[136px]" />
+            <Logo className="w-[120px] text-gold-logo md:w-[136px]" />
           )}
         </Link>
 
         <div className="flex items-center justify-end gap-4 lg:gap-8">
-          <nav className="hidden gap-8 lg:flex">
+          <nav className="hidden gap-8 lg:flex" aria-label={t.nav.moreAria}>
             {NAV.slice(3).map((n) => (
-              <Link key={n.href} href={n.href} className="link-underline text-[0.68rem] uppercase tracking-[0.24em]">
+              <Link
+                key={n.href}
+                href={n.href}
+                className="link-underline text-[0.68rem] uppercase tracking-[0.24em]"
+                aria-current={pathname === n.href ? "page" : undefined}
+              >
                 {n.label}
               </Link>
             ))}
@@ -122,15 +137,17 @@ export default function Header() {
       {/* Mobile menu — rendered outside <header>: its backdrop-blur would otherwise trap this fixed panel inside the header */}
       <div
         id="mobile-menu"
+        ref={menu}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label={t.nav.openMenu}
-        className={`fixed inset-0 z-50 flex h-dvh flex-col bg-ivory transition-all duration-700 ease-[var(--ease-luxe)] lg:hidden ${
+        aria-label={t.nav.mainAria}
+        className={`fixed outline-none inset-0 z-50 flex h-dvh flex-col bg-ivory transition-all duration-700 ease-[var(--ease-luxe)] lg:hidden ${
           menuOpen ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-stone/60 px-4 sm:px-5">
-          <Logo variant="secondary" label={STORE.name} className="h-11" />
+          <Logo variant="secondary" label={STORE.name} className="h-11 text-gold-logo" />
           <button onClick={() => setMenuOpen(false)} className="-me-2.5 flex h-11 w-11 items-center justify-center" aria-label={t.nav.closeMenu}>
             <CloseIcon />
           </button>

@@ -68,7 +68,9 @@ export default function ProductCard({ product, priority }: { product: Product; p
         </div>
       </div>
 
-      <div className="mt-2.5 flex gap-2 sm:mt-3" aria-label={t.common.colors}>
+      {/* Colour circles: the row wraps to a new line when there are many colours, and each circle has a fixed size
+          (shrink-0, square) so it never gets squeezed into an oval */}
+      <div className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1.5 sm:mt-3" aria-label={t.common.colors}>
         {product.colors.map((c) => {
           const ok = isColorAvailable(product, c);
           const label = colorLabel(c, locale);
@@ -76,7 +78,7 @@ export default function ProductCard({ product, priority }: { product: Product; p
             <span
               key={c.name}
               title={`${label}${ok ? "" : ` — ${t.common.unavailable}`}`}
-              className={`relative block h-3.5 w-3.5 rounded-full ring-1 ring-stone ring-offset-1 ring-offset-ivory ${ok ? "" : "crossed"}`}
+              className={`relative block aspect-square h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-stone ring-offset-1 ring-offset-ivory ${ok ? "" : "crossed"}`}
             >
               <span className={`block h-full w-full rounded-full ${ok ? "" : "opacity-40 grayscale"}`} style={{ background: c.hex }} />
             </span>

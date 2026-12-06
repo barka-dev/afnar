@@ -18,6 +18,10 @@ export type Dictionary = {
     exchangeTitle: string;
     exchangeDescription: string;
     productDescription: (short: string, price: string) => string;
+    /** Category names are definite ("العبايات"), so the adjective is too */
+    categoryTitle: (category: string) => string;
+    categoryDescription: (category: string) => string;
+    codNote: string;
   };
   common: {
     tagline: string;
@@ -50,6 +54,7 @@ export type Dictionary = {
     shop: string;
     maison: string;
     howToOrder: string;
+    exchange: string;
     reviews: string;
     openMenu: string;
     closeMenu: string;
@@ -57,6 +62,12 @@ export type Dictionary = {
     cartAria: (n: number) => string;
     mobileFooter: string;
     breadcrumb: string;
+    skipToContent: string;
+    mainAria: string;
+    moreAria: string;
+    announcementsAria: string;
+    pauseAnnouncements: string;
+    playAnnouncements: string;
   };
   announcement: (d: {
     free: string;
@@ -173,6 +184,7 @@ export type Dictionary = {
     }) => string[];
     relatedEyebrow: string;
     relatedTitle: string;
+    reviewsTitle: string;
     setIncludes: string;
     setSaving: (amount: string) => string;
     setSizeNote: string;

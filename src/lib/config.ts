@@ -2,10 +2,14 @@
 
 export const STORE = {
   name: "AFNAR",
+  nameAr: "أفنار",
+  // The one public address of the shop: canonical links, sitemap, share previews, structured data.
+  url: "https://afnarhijab.com",
+  city: "Casablanca",
   // Store WhatsApp for the contact links on the site. International format, no "+" and no spaces.
   // Overridable with NEXT_PUBLIC_WHATSAPP_NUMBER. (Orders are sent to Telegram: see src/lib/server/telegram.ts.)
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "212664553194",
-  email: "contact@afnar.ma",
+  email: "contact@afnarhijab.com",
   instagram: "https://www.instagram.com/afnar.hijab/",
   facebook: "https://web.facebook.com/afnar.hijab",
 };

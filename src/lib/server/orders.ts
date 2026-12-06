@@ -17,6 +17,7 @@ export interface OrderRecord extends OrderPayload {
 }
 
 type Tx = postgres.TransactionSql<{}>;
+type Sql = postgres.Sql<{}>;
 type Row = Record<string, unknown>;
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
@@ -148,7 +149,19 @@ export async function getOrder(id: number): Promise<OrderRecord | undefined> {
 
 export const ORDERS_PER_PAGE = 25;
 
-export async function listOrders(opts: { status?: OrderStatus; q?: string; page?: number }) {
+/** Optional date range for the orders list, as YYYY-MM-DD days in Morocco time (both ends included). */
+export interface DateRange {
+  from?: string;
+  to?: string;
+}
+
+/** SQL condition: the order was placed between from and to (Morocco days, inclusive). */
+function dateWhere(sql: Sql, { from, to }: DateRange) {
+  const day = sql`(created_at at time zone 'Africa/Casablanca')::date`;
+  return sql`${from ? sql`${day} >= ${from}::date` : sql`true`} and ${to ? sql`${day} <= ${to}::date` : sql`true`}`;
+}
+
+export async function listOrders(opts: { status?: OrderStatus; q?: string; page?: number } & DateRange) {
   const sql = await db();
   const page = Math.max(1, opts.page ?? 1);
   const q = opts.q?.trim();
@@ -156,21 +169,29 @@ export async function listOrders(opts: { status?: OrderStatus; q?: string; page?
   const digits = q?.replace(/\D/g, "");
   const where = sql`
     ${opts.status ? sql`status = ${opts.status}` : sql`true`}
+    and ${dateWhere(sql, opts)}
     and ${
       like
         ? sql`(ref ilike ${like} or full_name ilike ${like} or city ilike ${like} ${digits && digits.length >= 3 ? sql`or phone like ${`%${digits}%`}` : sql``})`
         : sql`true`
     }`;
-  const [rows, [{ n }]] = await Promise.all([
+  const [rows, [{ n }], days] = await Promise.all([
     sql`select * from orders where ${where} order by created_at desc limit ${ORDERS_PER_PAGE} offset ${(page - 1) * ORDERS_PER_PAGE}`,
     sql<{ n: number }[]>`select count(*)::int as n from orders where ${where}`,
+    // Per-day totals over the whole filtered list (not just this page), for the day headers
+    sql<{ day: string; n: number; total: number }[]>`
+      select to_char((created_at at time zone 'Africa/Casablanca')::date, 'YYYY-MM-DD') as day,
+             count(*)::int as n, coalesce(sum(total), 0)::int as total
+      from orders where ${where} group by 1`,
   ]);
-  return { orders: rows.map(toOrder), total: n, page, pages: Math.max(1, Math.ceil(n / ORDERS_PER_PAGE)) };
+  const byDay: Record<string, { n: number; total: number }> = {};
+  for (const d of days) byDay[d.day] = { n: d.n, total: d.total };
+  return { orders: rows.map(toOrder), total: n, page, pages: Math.max(1, Math.ceil(n / ORDERS_PER_PAGE)), byDay };
 }
 
-export async function orderCounts(): Promise<Record<OrderStatus | "all", number>> {
+export async function orderCounts(range: DateRange = {}): Promise<Record<OrderStatus | "all", number>> {
   const sql = await db();
-  const rows = await sql<{ status: OrderStatus; n: number }[]>`select status, count(*)::int as n from orders group by status`;
+  const rows = await sql<{ status: OrderStatus; n: number }[]>`select status, count(*)::int as n from orders where ${dateWhere(sql, range)} group by status`;
   const out = { all: 0, new: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0, returned: 0 };
   for (const r of rows) {
     if (r.status in out) out[r.status] = r.n;

@@ -11,6 +11,7 @@ export default function WhatsAppFloat() {
   if (pathname.endsWith("/commande")) return null;
   const text = encodeURIComponent(t.whatsapp.general(STORE.name));
   return (
+    <aside aria-label={t.whatsapp.floatLabel}>
     <a
       href={`https://wa.me/${STORE.whatsappNumber}?text=${text}`}
       target="_blank"
@@ -23,5 +24,6 @@ export default function WhatsAppFloat() {
         {t.whatsapp.floatLabel}
       </span>
     </a>
+    </aside>
   );
 }

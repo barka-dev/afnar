@@ -12,7 +12,7 @@ export default function Footer({ locale, categories, comingSoon = [] }: { locale
     <footer className="mt-20 bg-ink text-ivory/80 md:mt-32">
       <div className="mx-auto max-w-7xl px-5 pb-28 pt-16 md:px-10 md:py-20">
         <div className="flex flex-col items-center text-center">
-          <Logo label={STORE.name} className="w-[150px] text-cream md:w-[170px]" />
+          <Logo label={STORE.name} className="w-[150px] text-gold-light md:w-[170px]" />
           <p className="mt-8 max-w-md text-sm leading-relaxed text-ivory/60">
             {f.about}
           </p>
@@ -87,7 +87,7 @@ export default function Footer({ locale, categories, comingSoon = [] }: { locale
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-ivory/10 pt-8 text-center md:mt-16 text-[0.65rem] uppercase tracking-[0.22em] text-ivory/40 md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-ivory/10 pt-8 text-center md:mt-16 text-[0.65rem] uppercase tracking-[0.22em] text-ivory/60 md:flex-row">
           <p>© {new Date().getFullYear()} {STORE.name} · {t.common.country}</p>
           <p>{f.bottomRight}</p>
         </div>

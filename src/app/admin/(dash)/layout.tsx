@@ -17,8 +17,9 @@ export default async function DashLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="min-h-dvh lg:flex">
+      <a href="#main" className="skip-link">Aller au contenu</a>
       <AdminNav newOrders={newOrders} />
-      <main className="min-w-0 flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
+      <main id="main" tabIndex={-1} className="outline-none min-w-0 flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
         <div className="mx-auto max-w-6xl">
           {dbError ? (
             <div className="rounded-lg border border-sold/40 bg-white p-6">

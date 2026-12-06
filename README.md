@@ -60,6 +60,18 @@ The tables are created automatically on first start, and the original catalogue 
 
 Changing `ADMIN_PASSWORD` logs out every open session.
 
+## Being found on Google (once, after the site is online)
+
+The site already gives search engines what they need: a sitemap (`https://afnarhijab.com/sitemap.xml`), titles and descriptions for every page, and product details (price, stock, reviews) that Google can show in its results. What is left needs your Google account:
+
+1. **Google Search Console** (free): go to search.google.com/search-console, *Add property* → **Domain** → `afnarhijab.com`. Google shows a `TXT` record: add it in Cloudflare → DNS (type TXT, name `@`), then click *Verify*.
+2. In Search Console → *Sitemaps*, submit `sitemap.xml`. Then *URL inspection* → paste `https://afnarhijab.com` → *Request indexing* (do the same for the shop and a few products).
+3. **Bing Webmaster Tools** (bing.com/webmasters): sign in and choose *Import from Google Search Console*. Bing also feeds DuckDuckGo and Yahoo.
+4. **Google Business Profile** (business.google.com): create the AFNAR profile as an online store / service-area business in Morocco, with the website, WhatsApp number and photos. This helps people searching in Google Maps and "near me".
+5. Link the site from Instagram and Facebook (bio link `https://afnarhijab.com`).
+
+Results come in weeks, not days. What helps most afterwards: an Arabic description for every product and category in the admin (it becomes the text Google shows), real photos, and reviews linked to their product (they show as stars in Google).
+
 ## Configuration
 
 | What | Where |
