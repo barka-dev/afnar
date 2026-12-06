@@ -9,3 +9,4 @@ public/uploads/
 .env*
 __pycache__/
 *.pyc
+backups/

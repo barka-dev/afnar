@@ -63,10 +63,13 @@ export function customerWhatsAppLink(o: OrderPayload, products: Product[]): stri
   return `https://wa.me/${intlPhone(o.customer.phone)}?text=${encodeURIComponent(customerConfirmationText(o, products))}`;
 }
 
-/** Public address of the site, for the "manage in the dashboard" link (SITE_URL, or Vercel's production domain). */
+/** Public address of the site, for the "manage in the dashboard" link (SITE_URL, or the host's production address). */
 export function siteUrl(): string | undefined {
   const explicit = process.env.SITE_URL?.trim().replace(/\/$/, "");
   if (explicit) return explicit;
+  // Netlify sets URL to the site's main address (the custom domain once it is added)
+  const netlify = process.env.NETLIFY ? process.env.URL?.trim().replace(/\/$/, "") : "";
+  if (netlify) return netlify;
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   return vercel ? `https://${vercel}` : undefined;
 }

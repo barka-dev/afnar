@@ -4,7 +4,7 @@ import { SEED_CATEGORIES, SEED_PRODUCTS } from "./seed-data";
 import { LENGTH_TO_LETTER } from "@/lib/products";
 
 /**
- * Postgres connection (Neon on Vercel). Set DATABASE_URL in .env.local / Vercel settings.
+ * Postgres connection (Neon). Set DATABASE_URL in .env.local / Netlify environment variables.
  * Tables are created automatically on first use, and the original catalogue is imported into an empty database.
  */
 
@@ -26,7 +26,7 @@ function connect(): Sql {
   if (!g.__afnarSql) {
     g.__afnarSql = postgres(url, {
       // serverless: few connections per instance; Neon's pooled URL does the rest
-      max: process.env.VERCEL ? 2 : 5,
+      max: process.env.NETLIFY || process.env.VERCEL ? 2 : 5,
       idle_timeout: 20,
       connect_timeout: 15,
       // required behind Neon's connection pooler (PgBouncer, transaction mode)

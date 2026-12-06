@@ -1,14 +1,15 @@
 # CLAUDE.md
 
-AFNAR: an Arabic-only (RTL) abaya store for Morocco, with a French admin dashboard. Cash on delivery only; orders are saved in Postgres and pushed to the owner's Telegram. `README.md` is the owner-facing guide (setup, Telegram bot, Vercel); this file is for working on the code.
+AFNAR: an Arabic-only (RTL) abaya store for Morocco, with a French admin dashboard. Cash on delivery only; orders are saved in Postgres and pushed to the owner's Telegram. `README.md` is the owner-facing guide (setup, Telegram bot, Netlify + Cloudflare R2 + domain); this file is for working on the code.
 
 **Brand:** this repo sits in the AFNAR workspace; the shared brand rules are in `../branding/` (core in `../branding/BRAND.md`, loaded via `../CLAUDE.md`). All shop copy follows `../branding/voice-and-tone.md` and all UI follows `../branding/visual-identity.md`. If you change design tokens in `globals.css` or values in `src/lib/config.ts` (fees, delays, exchange, contacts), update the matching section in `../branding/` in the same change.
 
 ## Stack
 
 - **Next.js 16** (App Router), **React 19**, **TypeScript 7** (strict), **Tailwind CSS v4** (configured in CSS via `@theme` in `src/app/globals.css`; there is no `tailwind.config`).
-- **Postgres** via the `postgres` npm package (Neon on Vercel). No ORM, no migration tool.
-- **Vercel Blob** for uploaded photos and voice notes.
+- **Postgres** via the `postgres` npm package (Neon). No ORM, no migration tool.
+- **Cloudflare R2** for uploaded photos, videos and voice notes, served from `R2_PUBLIC_URL` (`https://media.afnarhijab.com`). `src/lib/server/storage.ts` signs presigned PUT URLs itself (SigV4 with Web Crypto, no SDK); the browser uploads straight to R2.
+- **Hosting: Netlify free plan** (`netlify.toml`; Netlify's built-in Next.js adapter). Production deploys cost 15 of 300 monthly credits, so batch pushes to `master`. Domain `afnarhijab.com`, DNS on Cloudflare. Vercel is no longer used (its free plan forbids commercial use).
 - Path alias: `@/*` → `src/*`.
 
 ## Commands
@@ -18,9 +19,10 @@ npm run dev                 # shop: http://localhost:3000, admin: /admin
 npm run build               # production build
 npm run lint                # = tsc --noEmit (the only check; there are no tests and no ESLint)
 npm run telegram:chat-id    # prints the Telegram chat id for TELEGRAM_BOT_TOKEN (add `-- --test` to send a test message)
+npm run media:migrate       # one-time copy of Vercel Blob files and local public/uploads files to R2 + link rewrite in the DB (add `-- --dry-run` first)
 ```
 
-Run `npm run lint` after changes. Both `package-lock.json` and `pnpm-lock.yaml` exist; npm is what the README uses.
+Run `npm run lint` after changes. Use npm (`package-lock.json`); there is no pnpm lockfile, so Netlify installs with npm.
 
 ### Windows gotchas
 - **Run `next build` from PowerShell, not Git Bash.** From Bash the cwd gets a lowercase `c:\`, React is loaded twice, and prerendering fails with "Invalid hook call / reading 'useContext'". Use: `Set-Location C:\Users\abdel\Downloads\afnar-store\afnar; $env:NODE_ENV='production'; npx next build`.
@@ -32,10 +34,10 @@ Run `npm run lint` after changes. Both `package-lock.json` and `pnpm-lock.yaml` 
 |---|---|
 | `DATABASE_URL` | Required. Without it, `db()` throws `DatabaseNotConfigured`. Use a separate Neon branch for development. |
 | `ADMIN_PASSWORD` | Admin login. Also the session signing key unless `ADMIN_SESSION_SECRET` is set, so changing it logs everyone out. |
-| `BLOB_READ_WRITE_TOKEN` | Uploads. Without it, dev saves to `public/uploads/` (gitignored); production refuses uploads. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Uploads (Cloudflare R2). Without them, dev saves to `public/uploads/` (gitignored); production refuses uploads. The bucket needs a CORS rule allowing `PUT` with `content-type` from the site's origins. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Order notifications; chat id can be a comma-separated list. If unset: dev logs orders to the terminal, production refuses them. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Store WhatsApp for contact links (`2126XXXXXXXX`). |
-| `SITE_URL` | Optional; base for the dashboard link in Telegram messages. |
+| `SITE_URL` | Base for the dashboard link in Telegram messages (`https://afnarhijab.com`); falls back to Netlify's `URL`. |
 
 ## Layout
 
@@ -59,7 +61,7 @@ src/
       actions.ts           ALL admin mutations, as server actions
       _ui/                 Shared admin UI, formatting, client upload helper
     api/order/route.ts     Public order endpoint
-    api/admin/upload/      Upload token (Blob) or local-file upload (dev)
+    api/admin/upload/      Presigned R2 upload URL, or local-file upload (dev)
   components/              Shop UI (Header, Footer, CartDrawer, ProductCard, reviews/…)
   context/                 CartContext (localStorage "afnar-cart-v1"), CatalogContext
   i18n/                    config.ts (locale), index.ts (helpers), I18nProvider (useI18n), dictionaries/ (ar.ts + types.ts)
@@ -73,6 +75,7 @@ src/
       orders.ts            Order CRUD and stock reservation
       auth.ts, session.ts  Admin session (HMAC-signed cookie, Web Crypto)
       telegram.ts          Telegram message + customer WhatsApp confirmation text
+      storage.ts           Cloudflare R2: presigned upload URLs, public URLs
       seed-data.ts         Original catalogue, imported into an empty database
 ```
 
@@ -80,13 +83,13 @@ src/
 
 ### Database
 - No migrations: `migrate()` in `src/lib/server/db.ts` runs `create table if not exists …` on first `db()` call, under a Postgres advisory lock, and seeds from `seed-data.ts` if `categories` is empty. **To change the schema, edit `migrate()`** and make it idempotent (e.g. `alter table … add column if not exists`), since existing databases already have the tables.
-- Tables: `categories`, `products`, `reviews`, `orders`. Nested data is `jsonb`: product `colors` (each with `name`, `nameAr`, `hex`, `images`, `stock` per size), `sizes`, `details`, `ar` (Arabic copy); order `lines` and `history`.
+- Tables: `categories`, `products`, `reviews`, `orders`. Nested data is `jsonb`: product `colors` (each with `name`, `nameAr`, `hex`, `images`, optional `videos` (up to 3, shown in the product gallery after the photos; uploads accept MP4/WebM/MOV up to 100 MB in the `products/` folder), `stock` per size), `sizes`, `details`, `ar` (Arabic copy); order `lines` and `history`.
 - Always `await db()` to get the `sql` tag. Map rows with `toProduct` / `toCategory` / `toReview` / `toOrder`; DB columns are snake_case, TS types camelCase.
 - `prepare: false` is required for Neon's pooler; keep it.
 
 ### Caching
 - The shop reads through `getProducts` / `getCategories` / `getReviews` (`unstable_cache`, tags `TAGS.catalog` and `TAGS.reviews` in `catalog.ts`). The admin uses the uncached `read*` functions.
-- The cache keys are versioned (`categories-v3`, `products-v3`). Bump them when the shape of cached data changes: Vercel keeps this cache across deployments.
+- The cache keys are versioned (`categories-v3`, `products-v3`). Bump them when the shape of cached data changes: the host (Netlify) keeps this cache across deployments.
 - After any mutation that affects the shop, call `refreshShop([...tags])` in `admin/actions.ts` (it calls `updateTag` and `revalidatePath("/", "layout")`). The order API calls `revalidateTag(TAGS.catalog)` because stock changes.
 
 ### Stock
@@ -127,7 +130,7 @@ The browser sends only slugs, colours, sizes, quantities and customer details. T
 ### Styling
 - Design tokens are in `@theme` in `globals.css`: colours `ivory`, `sand`, `stone`, `ink`, `muted`, `gold`, `gold-dark`, `sold` (red for sold out); fonts `font-serif` (Cormorant Garamond / Amiri) and `font-sans` (Jost / Tajawal). Fonts are self-hosted with `@fontsource`, imported in `[lang]/layout.tsx`.
 - Products without photos fall back to an SVG illustration (`AbayaArt`), picked by `cut` and tinted with the colour's `hex`.
-- Remote images are allowed only from `*.public.blob.vercel-storage.com` (`next.config.ts`).
+- `next.config.ts`: `images.unoptimized: true` (photos are already resized to 2000px WebP in the browser before upload; optimizing on Netlify would cost credits). Remote images: the `R2_PUBLIC_URL` host, plus the old `*.public.blob.vercel-storage.com` until the media migration has run in production.
 
 ## Where to change common things
 

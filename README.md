@@ -16,7 +16,7 @@ cp .env.example .env.local   # then fill it in: database, admin password, Telegr
 npm run dev                  # shop: http://localhost:3000 · admin: http://localhost:3000/admin
 ```
 
-Production: `npm run build && npm start`. Hosted on Vercel (database: Neon Postgres, files: Vercel Blob).
+Production: `npm run build && npm start`. Online at **afnarhijab.com**: hosted on Netlify (free plan), database on Neon Postgres, uploaded photos/videos/voice notes on Cloudflare R2 (served from `media.afnarhijab.com`).
 
 ## Admin dashboard (`/admin`)
 
@@ -29,16 +29,34 @@ Products, categories, reviews and orders are managed at **`/admin`** (in French,
 - **Avis:** add customer reviews with text, photos, a voice note or any mix. They can be published or kept as a draft.
 - Every change appears on the shop immediately.
 
-### Setting it up on Vercel (once)
+### Putting it online (once)
 
-1. **Database:** Vercel → your project → *Storage* → *Create* → **Neon (Postgres)** → connect it to the project. This adds `DATABASE_URL` automatically.
-2. **Files (photos, voice notes):** *Storage* → *Create* → **Blob** → connect it. This adds `BLOB_READ_WRITE_TOKEN`.
-3. **Password:** *Settings → Environment Variables* → add `ADMIN_PASSWORD` (a long password only you know).
-4. Redeploy. The tables are created automatically on first start, and the original catalogue is imported if the database is empty.
+Everything below is free except the domain (about $10–11 a year).
 
-**For local development**, copy `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` into `.env.local`, plus your `ADMIN_PASSWORD`.
+1. **Domain:** create a Cloudflare account and buy **afnarhijab.com** in *Domain Registration*. Its DNS is then managed in Cloudflare.
+2. **Media storage (Cloudflare R2):** *R2* → enable it (Cloudflare asks for a card; nothing is charged under 10 GB) → create the bucket **`afnar-media`**.
+   - *Bucket → Settings → Custom Domains* → add `media.afnarhijab.com`.
+   - *Bucket → Settings → CORS policy*:
+     ```json
+     [{ "AllowedOrigins": ["https://afnarhijab.com", "https://www.afnarhijab.com", "http://localhost:3000"],
+        "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+     ```
+   - *R2 → Manage API tokens* → create a token with **Object Read & Write** on `afnar-media` only. Note the *Access Key ID*, *Secret Access Key* and your *Account ID*.
+3. **Database:** keep the Neon project (neon.tech). Copy its pooled connection string.
+4. **Hosting (Netlify):** sign up with GitHub → *Add new project* → import this repository. In *Project configuration → Environment variables* add:
+   `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `SITE_URL=https://afnarhijab.com`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=afnar-media`, `R2_PUBLIC_URL=https://media.afnarhijab.com`. Then deploy.
+5. **Connect the domain:** Netlify → *Domain management* → add `afnarhijab.com` (and `www`). In Cloudflare → *DNS*, add the records Netlify shows (a `CNAME` for the root, which Cloudflare flattens, and one for `www`, both pointing to `<your-site>.netlify.app`) with the proxy **off (grey cloud, "DNS only")**, so Netlify can issue the HTTPS certificate.
+6. **Email (optional, free):** Cloudflare → *Email Routing* → forward `contact@afnarhijab.com` to your Gmail.
+
+The tables are created automatically on first start, and the original catalogue is imported if the database is empty.
+
+**Moving photos to R2 (once):** photos uploaded during local development (`public/uploads/`) or to the old Vercel Blob store are moved by `npm run media:migrate`. With the **production** `DATABASE_URL` and the `R2_*` variables in `.env.local`, run `npm run media:migrate -- --dry-run` (lists the files), then `npm run media:migrate`. It copies every file to R2 and rewrites the links in the database. Do it **before** deleting the Vercel project or its Blob store. Afterwards, save any product once in `/admin` so the shop refreshes.
+
+**Netlify free plan = 300 credits a month.** A production deploy uses 15, and page traffic uses a little (photos come from R2 and cost nothing). Push to `master` in batches, test on another branch first (previews are free), and check *Usage* in Netlify now and then. If the credits run out, the site pauses until the next month.
+
+**For local development**, put `DATABASE_URL`, `ADMIN_PASSWORD` and the `R2_*` variables in `.env.local`.
 - Use a separate Neon branch (e.g. `dev`) so tests don't touch real orders.
-- Without `BLOB_READ_WRITE_TOKEN`, local uploads are saved in `public/uploads/`. That folder is only for testing; online, Blob is required.
+- Without the `R2_*` variables, local uploads are saved in `public/uploads/`. That folder is only for testing; online, R2 is required.
 
 Changing `ADMIN_PASSWORD` logs out every open session.
 
@@ -47,7 +65,7 @@ Changing `ADMIN_PASSWORD` logs out every open session.
 | What | Where |
 |---|---|
 | Store WhatsApp (contact links) | `NEXT_PUBLIC_WHATSAPP_NUMBER` in `.env.local` (format `2126XXXXXXXX`) |
-| Database, uploads, admin password | `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `ADMIN_PASSWORD` in `.env.local` / Vercel |
+| Database, uploads, admin password | `DATABASE_URL`, `R2_*`, `ADMIN_PASSWORD` in `.env.local` / Netlify |
 | Where orders are sent (Telegram bot) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` in `.env.local` |
 | Telegram message and the customer's confirmation text | `src/lib/server/telegram.ts` |
 | Delivery fees, free-delivery threshold, delivery times | `src/lib/config.ts` → `SHIPPING` |
@@ -66,7 +84,7 @@ Each colour has a stock number for each size, edited in **Admin → Produits**.
 Add photos per colour in **Admin → Produits**. They are resized automatically before upload. The first photo is the front view; the second is the detail view, which also appears on hover in the shop. Until a colour has photos, the shop shows an illustration tinted in that colour.
 
 ## Language
-The shop is **in Arabic only** (right-to-left), at clean addresses: `afnar.ma/boutique`, `afnar.ma/produit/...`.
+The shop is **in Arabic only** (right-to-left), at clean addresses: `afnarhijab.com/boutique`, `afnarhijab.com/produit/...`.
 
 - **Old links:** `/ar/...` and `/fr/...` links (from the time the site was bilingual) are permanently redirected to the same page at its clean address by `src/proxy.ts`, with filters kept.
 - **UI text:** `src/i18n/dictionaries/ar.ts`. Its keys are listed in `types.ts` (TypeScript checks that none is missing).
@@ -105,6 +123,6 @@ Basic protection: 5 orders per 10 minutes per visitor, plus a hidden anti-spam f
 4. Run `npm run telegram:chat-id`. It prints your id. Put it in `.env.local`: `TELEGRAM_CHAT_ID=...`
    - `npm run telegram:chat-id -- --test` also sends you a test message.
    - For a team: add the bot to a Telegram group, write in the group, run the command again and use the group's id (it starts with `-`). Several ids can be separated by commas.
-5. Restart the site. When you deploy, add the same two variables in your hosting provider's settings (e.g. Vercel → Settings → Environment Variables).
+5. Restart the site. When you deploy, add the same two variables in your hosting provider's settings (Netlify → Project configuration → Environment variables).
 
 Keep the token secret. Anyone who has it can send messages as your bot. If it leaks, use `/revoke` in @BotFather.

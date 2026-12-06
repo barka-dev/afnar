@@ -12,7 +12,7 @@ export default function LoginForm({ next, configured }: { next: string; configur
     return (
       <p className="text-sm leading-relaxed text-muted">
         Le mot de passe administrateur n&apos;est pas encore défini. Ajoutez <code className="rounded bg-sand px-1">ADMIN_PASSWORD</code> dans{" "}
-        <code className="rounded bg-sand px-1">.env.local</code> (et dans Vercel → Settings → Environment Variables), puis redémarrez le site.
+        <code className="rounded bg-sand px-1">.env.local</code> (et dans Netlify → Project configuration → Environment variables), puis redémarrez le site.
       </p>
     );
   }

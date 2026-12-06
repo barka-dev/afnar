@@ -1,10 +1,8 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
-
 export type Folder = "products" | "categories" | "reviews";
 
-let modePromise: Promise<"blob" | "local" | "none"> | null = null;
+let modePromise: Promise<"r2" | "local" | "none"> | null = null;
 const getMode = () =>
   (modePromise ??= fetch("/api/admin/upload")
     .then((r) => (r.ok ? r.json() : { mode: "none" }))
@@ -33,22 +31,36 @@ async function shrinkImage(file: File): Promise<File> {
   }
 }
 
+/** PUT to a presigned R2 URL, with progress (fetch has no upload progress, XMLHttpRequest does). */
+function putFile(url: string, file: File, onProgress?: (pct: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.((e.loaded / e.total) * 100);
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Échec de l'envoi (${xhr.status}).`)));
+    xhr.onerror = () => reject(new Error("Échec de l'envoi : vérifiez la connexion (ou la règle CORS du bucket R2)."));
+    xhr.send(file);
+  });
+}
+
 /** Uploads a file and returns its public URL. */
 export async function uploadFile(original: File, folder: Folder, onProgress?: (pct: number) => void): Promise<string> {
   const file = await shrinkImage(original);
   const mode = await getMode();
-  if (mode === "none") throw new Error("Les envois de fichiers ne sont pas configurés (Vercel Blob).");
+  if (mode === "none") throw new Error("Les envois de fichiers ne sont pas configurés (Cloudflare R2).");
 
-  if (mode === "blob") {
-    const safe = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-60) || "fichier";
-    const res = await upload(`${folder}/${safe}`, file, {
-      access: "public",
-      handleUploadUrl: "/api/admin/upload",
-      contentType: file.type || undefined,
-      multipart: file.size > 8 * 1024 * 1024,
-      onUploadProgress: (p) => onProgress?.(p.percentage),
+  if (mode === "r2") {
+    const r = await fetch("/api/admin/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ folder, name: file.name, type: file.type, size: file.size }),
     });
-    return res.url;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.uploadUrl || !data.url) throw new Error(data.error || "Échec de l'envoi.");
+    await putFile(data.uploadUrl, file, onProgress);
+    onProgress?.(100);
+    return data.url;
   }
 
   const body = new FormData();

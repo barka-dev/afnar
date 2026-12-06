@@ -21,7 +21,7 @@ const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r
 const line = (v: unknown, max: number) => text(v, max).replace(/\s+/g, " ");
 const int = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
 const isHex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
-/** Uploaded files: Vercel Blob (https) or local development uploads */
+/** Uploaded files: Cloudflare R2 (https) or local development uploads */
 const isMediaUrl = (v: unknown): v is string => typeof v === "string" && v.length < 600 && (/^https:\/\/[^\s"'<>]+$/.test(v) || /^\/uploads\/[\w./-]+$/.test(v));
 
 function refreshShop(tags: string[]) {
@@ -223,6 +223,7 @@ export async function saveProduct(input: ProductInput): Promise<ActionResult> {
         nameAr: line(c?.nameAr, 40),
         hex: isHex(String(c?.hex)) ? String(c.hex) : "#141414",
         images: (Array.isArray(c?.images) ? c.images : []).filter(isMediaUrl).slice(0, 12),
+        videos: (Array.isArray(c?.videos) ? c.videos : []).filter(isMediaUrl).slice(0, 3),
         stock,
       });
     }
@@ -282,6 +283,7 @@ export interface EnsembleInput {
   ar: { shortDescription: string; description: string };
   /** The set's own photos (styled together); empty = the abaya's and khimar's photos are shown */
   images: string[];
+  videos: string[];
   isNew: boolean;
   featured: boolean;
   active: boolean;
@@ -330,7 +332,7 @@ export async function saveEnsemble(input: EnsembleInput): Promise<ActionResult> 
       sizes: sql.json([]), // worked out from the abaya when the catalogue is read
       // One colour holding the set's own photos; its name and stock are worked out from the pieces
       colors: sql.json([
-        { name: "Ensemble", nameAr: "", hex: abayaColor!.hex, images: (Array.isArray(input.images) ? input.images : []).filter(isMediaUrl).slice(0, 12), stock: {} },
+        { name: "Ensemble", nameAr: "", hex: abayaColor!.hex, images: (Array.isArray(input.images) ? input.images : []).filter(isMediaUrl).slice(0, 12), videos: (Array.isArray(input.videos) ? input.videos : []).filter(isMediaUrl).slice(0, 3), stock: {} },
       ] as unknown as postgres.JSONValue),
       bundle: sql.json({ abaya: { slug: abaya!.slug, color: abayaColor!.name }, khimar: { slug: khimar!.slug, color: khimarColor!.name } }),
       is_new: !!input.isNew,

@@ -1,0 +1,10 @@
+# Netlify detects Next.js and adds its adapter (OpenNext) automatically: nothing else to configure.
+# Each production deploy costs 15 of the 300 free monthly credits: push to master in batches,
+# and test on another branch first (deploy previews are free).
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"

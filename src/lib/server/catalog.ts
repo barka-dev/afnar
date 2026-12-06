@@ -73,14 +73,16 @@ function resolveBundles(all: Product[]): Product[] {
     const kc = khimar?.colors.find((c) => c.name === p.bundle!.khimar.color);
     const own = p.colors[0];
     const bundleImages = own?.images ?? [];
+    const bundleVideos = own?.videos ?? [];
     if (!abaya || !khimar || !ac || !kc) {
-      return { ...p, sizes: [], colors: own ? [{ ...own, stock: {} }] : [], bundleParts: undefined, bundleImages };
+      return { ...p, sizes: [], colors: own ? [{ ...own, stock: {} }] : [], bundleParts: undefined, bundleImages, bundleVideos };
     }
     const sizes = abaya.sizes.filter((s) => s !== ONE_SIZE);
     const khimarStock = khimar.sizes.reduce((n, s) => n + (kc.stock[s] ?? 0), 0);
     const stock: Product["colors"][number]["stock"] = {};
     for (const s of sizes) stock[s] = Math.min(ac.stock[s] ?? 0, khimarStock);
     const images = own?.images?.length ? own.images : [...(ac.images ?? []), ...(kc.images ?? [])];
+    const videos = bundleVideos.length ? bundleVideos : [...(ac.videos ?? []), ...(kc.videos ?? [])].slice(0, 3);
     const separate = abaya.price + khimar.price;
     return {
       ...p,
@@ -91,11 +93,13 @@ function resolveBundles(all: Product[]): Product[] {
           nameAr: `${ac.nameAr || ac.name} + ${kc.nameAr || kc.name}`,
           hex: ac.hex,
           images,
+          videos,
           stock,
         },
       ],
       compareAtPrice: p.compareAtPrice ?? (separate > p.price ? separate : undefined),
       bundleImages,
+      bundleVideos,
       bundleParts: [
         { role: "abaya", slug: abaya.slug, name: abaya.name, nameAr: abaya.nameAr, color: ac.name, colorAr: ac.nameAr, price: abaya.price },
         { role: "khimar", slug: khimar.slug, name: khimar.name, nameAr: khimar.nameAr, color: kc.name, colorAr: kc.nameAr, price: khimar.price },
@@ -159,10 +163,10 @@ export async function readReviews(opts: { publishedOnly?: boolean } = {}): Promi
 // ——— Cached reads (shop) ———
 
 // Cache keys carry a version: bump it when the shape of the cached data changes (v3: sets, regrouped categories;
-// v4: letter sizes), so a deployment never serves entries cached by the previous code (Vercel keeps this cache across deployments).
-export const getCategories = unstable_cache(() => readCategories(), ["categories-v4"], { tags: [TAGS.catalog] });
-export const getProducts = unstable_cache(() => readProducts({ activeOnly: true }), ["products-v4"], { tags: [TAGS.catalog] });
-export const getReviews = unstable_cache(() => readReviews({ publishedOnly: true }), ["reviews"], { tags: [TAGS.reviews] });
+// v4: letter sizes; v5: move to Netlify), so a deployment never serves entries cached by the previous code (the host keeps this cache across deployments).
+export const getCategories = unstable_cache(() => readCategories(), ["categories-v5"], { tags: [TAGS.catalog] });
+export const getProducts = unstable_cache(() => readProducts({ activeOnly: true }), ["products-v5"], { tags: [TAGS.catalog] });
+export const getReviews = unstable_cache(() => readReviews({ publishedOnly: true }), ["reviews-v5"], { tags: [TAGS.reviews] });
 
 export async function getProduct(slug: string): Promise<Product | undefined> {
   return (await getProducts()).find((p) => p.slug === slug);
