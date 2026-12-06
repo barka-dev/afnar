@@ -148,6 +148,7 @@ export type Dictionary = {
     frontView: string;
     detailView: string;
     photoN: (n: number) => string;
+    videoN: (n: number) => string;
     chooseSize: string;
     lowStock: (n: number) => string;
     sizeUnavailableInColor: string;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { BagIcon, CloseIcon, MenuIcon } from "./Icons";
+import Logo from "./Logo";
 import { STORE } from "@/lib/config";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useScrollLock } from "@/lib/useScrollLock";
@@ -56,8 +57,8 @@ export default function Header() {
       }`}
     >
       <div
-        className={`mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 transition-all duration-500 sm:px-5 md:px-10 ${
-          scrolled ? "" : "md:h-20"
+        className={`mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 transition-all duration-500 sm:px-5 md:px-10 ${
+          scrolled ? "h-16" : "py-2.5"
         }`}
       >
         <div className="flex items-center">
@@ -84,17 +85,13 @@ export default function Header() {
           </nav>
         </div>
 
-        <Link href={href("/")} className="text-center" aria-label={t.nav.homeAria(STORE.name)}>
-          <span dir="ltr" className="keep-tracking block font-serif text-[1.7rem] leading-none tracking-[0.34em] ps-[0.34em] sm:text-3xl sm:tracking-[0.38em] sm:ps-[0.38em] md:text-[2.1rem]">
-            {STORE.name}
-          </span>
-          <span
-            className={`mt-1 block overflow-hidden text-[0.5rem] uppercase tracking-[0.42em] text-gold-dark transition-all duration-500 sm:text-[0.55rem] sm:tracking-[0.5em] ${
-              scrolled ? "h-0 opacity-0" : "h-3 opacity-100"
-            }`}
-          >
-            {t.common.tagline}
-          </span>
+        <Link href={href("/")} className="flex justify-center" aria-label={t.nav.homeAria(STORE.name)}>
+          {/* Full logo at the top of the page; the figure alone once the header shrinks (brand minimums: 120 px wide / 40 px high) */}
+          {scrolled ? (
+            <Logo variant="secondary" className="h-11 animate-fade-in" />
+          ) : (
+            <Logo className="w-[120px] md:w-[136px]" />
+          )}
         </Link>
 
         <div className="flex items-center justify-end gap-4 lg:gap-8">
@@ -133,7 +130,7 @@ export default function Header() {
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-stone/60 px-4 sm:px-5">
-          <span dir="ltr" className="keep-tracking font-serif text-2xl tracking-[0.38em]">{STORE.name}</span>
+          <Logo variant="secondary" label={STORE.name} className="h-11" />
           <button onClick={() => setMenuOpen(false)} className="-me-2.5 flex h-11 w-11 items-center justify-center" aria-label={t.nav.closeMenu}>
             <CloseIcon />
           </button>

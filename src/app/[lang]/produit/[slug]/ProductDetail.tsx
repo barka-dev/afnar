@@ -6,7 +6,7 @@ import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
 import QuantityControl from "@/components/QuantityControl";
 import SizeGuide from "@/components/SizeGuide";
-import { CashIcon, CheckIcon, ExchangeIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
+import { CashIcon, CheckIcon, ExchangeIcon, PlayIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
 import { useCart } from "@/context/CartContext";
 import { STORE } from "@/lib/config";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -65,12 +65,18 @@ export default function ProductDetail({ product }: { product: Product }) {
   const color = product.colors.find((c) => c.name === colorName)!;
   const stock = size ? stockFor(color, size) : 0;
 
-  // Gallery: every photo of the selected colour, or the two illustration views (front / detail) when it has none.
+  // Gallery: every photo of the selected colour (or the two illustration views, front / detail, when it has none),
+  // then its videos. Slides 0…imageSlides-1 are images, the rest are videos.
   const photoCount = color.images?.length ?? 0;
-  const slides = Array.from({ length: photoCount || 2 }, (_, i) => i);
+  const videos = color.videos ?? [];
+  const imageSlides = photoCount || 2;
+  const slides = Array.from({ length: imageSlides + videos.length }, (_, i) => i);
   const current = Math.min(slide, slides.length - 1);
+  const videoOf = (i: number) => (i >= imageSlides ? videos[i - imageSlides] : undefined);
+  const currentVideo = videoOf(current);
   const viewOf = (i: number) => (i === 0 ? "front" : "detail");
-  const slideLabel = (i: number) => (photoCount ? tp.photoN(i + 1) : i === 0 ? tp.frontView : tp.detailView);
+  const slideLabel = (i: number) =>
+    i >= imageSlides ? tp.videoN(i - imageSlides + 1) : photoCount ? tp.photoN(i + 1) : i === 0 ? tp.frontView : tp.detailView;
   // Magnifier: zoom level toggles with state; the zoom point is written straight to the DOM (no re-render per mouse move).
   const [zoomed, setZoomed] = useState(false);
   const zoomRef = useRef<HTMLDivElement>(null);
@@ -161,21 +167,31 @@ export default function ProductDetail({ product }: { product: Product }) {
                 aria-current={current === i}
               >
                 <div className={`absolute inset-0 ${available ? "" : "grayscale"}`}>
-                  <ProductImage product={product} color={color} view={viewOf(i)} index={i} sizes="80px" />
+                  {videoOf(i) ? (
+                    <>
+                      {/* "#t=0.1": the browser shows the video's first frame as its thumbnail */}
+                      <video src={`${videoOf(i)}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} className="h-full w-full object-cover" />
+                      <span className="absolute inset-0 flex items-center justify-center bg-ink/20 text-ivory">
+                        <PlayIcon className="h-6 w-6 drop-shadow" />
+                      </span>
+                    </>
+                  ) : (
+                    <ProductImage product={product} color={color} view={viewOf(i)} index={i} sizes="80px" />
+                  )}
                 </div>
               </button>
             ))}
           </div>
           <div
-            className="group relative aspect-[3/4] max-h-[78svh] flex-1 cursor-zoom-in touch-pan-y overflow-hidden bg-sand md:max-h-none"
+            className={`group relative aspect-[3/4] max-h-[78svh] flex-1 touch-pan-y overflow-hidden bg-sand md:max-h-none ${currentVideo ? "" : "cursor-zoom-in"}`}
             // Magnifier (mouse only), on photos and on the illustration alike: the image zooms in around the
-            // cursor and follows it.
+            // cursor and follows it. Not on videos, which have their own controls.
             onPointerEnter={(e) => {
-              if (e.pointerType !== "mouse") return;
+              if (e.pointerType !== "mouse" || currentVideo) return;
               moveZoom(e);
               setZoomed(true);
             }}
-            onPointerMove={(e) => e.pointerType === "mouse" && moveZoom(e)}
+            onPointerMove={(e) => e.pointerType === "mouse" && !currentVideo && moveZoom(e)}
             onPointerLeave={() => setZoomed(false)}
             onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
             onTouchEnd={(e) => {
@@ -187,6 +203,21 @@ export default function ProductDetail({ product }: { product: Product }) {
             }}
           >
             <div key={`${color.name}-${current}`} className={`absolute inset-0 animate-fade-in ${available ? "" : "grayscale opacity-50"}`}>
+              {currentVideo ? (
+                // Plays muted on its own like a photo that moves; the controls give sound, pause and full screen.
+                // object-contain: a vertical phone video is shown whole, not cropped.
+                <video
+                  src={currentVideo}
+                  aria-label={slideLabel(current)}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  preload="metadata"
+                  className="absolute inset-0 h-full w-full object-contain"
+                />
+              ) : (
               <div
                 ref={zoomRef}
                 className="absolute inset-0 transition-transform duration-300 ease-[var(--ease-luxe)]"
@@ -196,6 +227,7 @@ export default function ProductDetail({ product }: { product: Product }) {
                 {/* sharper copy of a photo while zooming (photos are stored up to 2000px); the illustration is vector, already sharp */}
                 {zoomed && photoCount > 0 && <ProductImage product={product} color={color} index={current} sizes="2000px" />}
               </div>
+              )}
             </div>
             {!available && <div className="crossed absolute inset-0 [--cross-width:1.25px]" aria-hidden />}
             {/* swipe indicator (touch screens) */}

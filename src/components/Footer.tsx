@@ -2,7 +2,7 @@ import Link from "next/link";
 import { STORE } from "@/lib/config";
 import { getDictionary, localePath, shippingText, type Locale } from "@/i18n";
 import { categoryName, type Category } from "@/lib/products";
-import { StarMotif } from "./Icons";
+import Logo from "./Logo";
 
 export default function Footer({ locale, categories, comingSoon = [] }: { locale: Locale; categories: Category[]; comingSoon?: string[] }) {
   const t = getDictionary(locale);
@@ -12,9 +12,8 @@ export default function Footer({ locale, categories, comingSoon = [] }: { locale
     <footer className="mt-20 bg-ink text-ivory/80 md:mt-32">
       <div className="mx-auto max-w-7xl px-5 pb-28 pt-16 md:px-10 md:py-20">
         <div className="flex flex-col items-center text-center">
-          <StarMotif className="h-6 w-6 text-gold" />
-          <p className="mt-6 font-serif text-4xl tracking-[0.38em] ps-[0.38em] text-ivory keep-tracking" dir="ltr">{STORE.name}</p>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-ivory/60">
+          <Logo label={STORE.name} className="w-[150px] text-cream md:w-[170px]" />
+          <p className="mt-8 max-w-md text-sm leading-relaxed text-ivory/60">
             {f.about}
           </p>
         </div>

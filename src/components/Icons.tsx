@@ -1,7 +1,12 @@
 type P = { className?: string };
 const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export const BagIcon = ({ className = "h-5 w-5" }: P) => (
+export const PlayIcon = ({ className = "h-5 w-5" }: P) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M8 5.5v13a.6.6 0 0 0 .9.5l10.2-6.5a.6.6 0 0 0 0-1L8.9 5a.6.6 0 0 0-.9.5Z" />
+  </svg>
+);
+export const BagIcon =({ className = "h-5 w-5" }: P) => (
   <svg viewBox="0 0 24 24" className={className} {...base}>
     <path d="M5 8h14l-1 12H6L5 8Z" />
     <path d="M9 8V6a3 3 0 0 1 6 0v2" />

@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { deleteProduct, saveEnsemble, type EnsembleInput } from "../../actions";
 import { ONE_SIZE, slugify, type Product } from "@/lib/products";
 import { formatDH } from "@/lib/format";
-import { Btn, Card, ConfirmButton, Field, ImagesInput, Notice, Toggle, inputCls, useSaved } from "../../_ui/ui";
+import { Btn, Card, ConfirmButton, Field, ImagesInput, Notice, Toggle, VideosInput, inputCls, useSaved } from "../../_ui/ui";
 
 /**
  * Admin form for a set (الأطقم): pick one abaya + its colour and one khimar + its matching colour, set the price.
@@ -25,6 +25,7 @@ function toInput(p?: Product): EnsembleInput {
     ar: { shortDescription: p?.ar.shortDescription ?? "", description: p?.ar.description ?? "" },
     // only the set's own photos, not the pieces' photos the shop shows as a fallback
     images: p?.bundleImages ?? [],
+    videos: p?.bundleVideos ?? [],
     isNew: p?.isNew ?? true,
     featured: p?.featured ?? false,
     active: p?.active ?? true,
@@ -192,9 +193,11 @@ export default function EnsembleForm({ ensemble, abayas, khimars }: { ensemble?:
         </div>
       </Card>
 
-      <Card title="Photos de l'ensemble">
+      <Card title="Photos et vidéos de l'ensemble">
         <p className="mb-2 text-xs text-muted">Facultatif : une photo de l&apos;abaya et du khimar portés ensemble. Sans photo, la boutique montre celles de l&apos;abaya puis du khimar.</p>
         <ImagesInput value={v.images} onChange={(images) => set("images", images)} folder="products" />
+        <p className="mb-1.5 mt-4 text-xs text-muted">Vidéos (facultatif, 3 max ; sans vidéo, la boutique montre celles des deux pièces)</p>
+        <VideosInput value={v.videos} onChange={(videos) => set("videos", videos)} />
       </Card>
 
       <Card title="Visibilité">

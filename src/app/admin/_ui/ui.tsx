@@ -203,6 +203,67 @@ export function ImagesInput({ value, onChange, folder, max = 12, label = "Ajoute
   );
 }
 
+/** Uploads product videos (MP4, WebM or MOV, 100 MB max each), with progress; shows the first frame, removable. */
+export function VideosInput({ value, onChange, max = 3 }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const latest = useRef(value);
+  latest.current = value;
+
+  const add = async (f: File | undefined) => {
+    if (!f) return;
+    setError("");
+    if (!/^video\/(mp4|webm|quicktime)$/.test(f.type)) return setError("Format non accepté : choisissez une vidéo MP4, WebM ou MOV.");
+    if (f.size > 100 * 1024 * 1024) return setError("Vidéo trop lourde (100 Mo max). Raccourcissez-la ou exportez-la en 1080p.");
+    setProgress(0);
+    try {
+      const url = await uploadFile(f, "products", (p) => setProgress(Math.round(p)));
+      onChange([...latest.current, url]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Échec de l'envoi.");
+    }
+    setProgress(null);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {value.map((src, i) => (
+          <div key={src} className="relative h-24 w-20 overflow-hidden rounded-md border border-stone bg-ink">
+            {/* "#t=0.1": the browser shows the first frame as a preview */}
+            <video src={`${src}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+            <span className="absolute start-1 top-1 rounded bg-ink/80 px-1.5 text-[0.6rem] text-ivory">Vidéo {i + 1}</span>
+            <div className="absolute inset-x-0 bottom-0 flex justify-center bg-ink/70 text-ivory">
+              <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} className="h-7 w-full" aria-label="Retirer la vidéo">
+                ✕
+              </button>
+            </div>
+          </div>
+        ))}
+        {progress !== null && (
+          <div className="flex h-24 w-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-stone bg-sand/50 text-xs text-muted">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-stone border-t-ink" />
+            {progress}%
+          </div>
+        )}
+        {value.length < max && progress === null && (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="flex h-24 w-20 flex-col items-center justify-center gap-1 rounded-md border border-dashed border-stone text-xs text-muted transition-colors hover:border-ink hover:text-ink"
+          >
+            <span className="text-xl leading-none">+</span>
+            Vidéo
+          </button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden aria-label="Ajouter une vidéo" onChange={(e) => (add(e.target.files?.[0]), (e.target.value = ""))} />
+      {error && <p className="mt-2 text-xs text-sold">{error}</p>}
+    </div>
+  );
+}
+
 export function SingleImageInput({ value, onChange, folder }: { value: string | null; onChange: (v: string | null) => void; folder: Folder }) {
   return <ImagesInput value={value ? [value] : []} onChange={(v) => onChange(v[0] ?? null)} folder={folder} max={1} />;
 }

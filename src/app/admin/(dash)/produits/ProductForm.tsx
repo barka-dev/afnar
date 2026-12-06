@@ -16,7 +16,7 @@ import {
   type Size,
 } from "@/lib/products";
 import { teamSize } from "@/lib/format";
-import { Btn, Card, ConfirmButton, Field, ImagesInput, Notice, Toggle, inputCls, useSaved } from "../../_ui/ui";
+import { Btn, Card, ConfirmButton, Field, ImagesInput, Notice, Toggle, VideosInput, inputCls, useSaved } from "../../_ui/ui";
 
 export const CUT_LABEL: Record<string, string> = {
   classique: "Abaya classique",
@@ -296,6 +296,9 @@ export default function ProductForm({ product, categories, sizeOptions }: { prod
 
               <p className="mb-1.5 mt-4 text-xs text-muted">Photos (la première est la photo principale)</p>
               <ImagesInput value={c.images ?? []} onChange={(images) => setColor(i, { images })} folder="products" />
+
+              <p className="mb-1.5 mt-4 text-xs text-muted">Vidéos (facultatif, 3 max — affichées après les photos ; MP4 conseillé, 100 Mo max)</p>
+              <VideosInput value={c.videos ?? []} onChange={(videos) => setColor(i, { videos })} />
 
               <p className="mb-1.5 mt-4 text-xs text-muted">Stock par taille</p>
               <div className="flex flex-wrap gap-2">

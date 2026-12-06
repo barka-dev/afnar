@@ -72,6 +72,8 @@ export interface ProductColor {
   hex: string;
   /** Photos for this colour. Falls back to an illustration when empty. */
   images?: string[];
+  /** Videos for this colour (MP4 / WebM / MOV), shown in the product page gallery after the photos. */
+  videos?: string[];
   /** Units in stock per size. Missing or 0 = unavailable. */
   stock: Partial<Record<Size, number>>;
 }
@@ -121,6 +123,8 @@ export interface Product {
   bundleParts?: BundlePart[];
   /** Set only: the set's own photos (the shop falls back to the pieces' photos when empty) */
   bundleImages?: string[];
+  /** Set only: the set's own videos (the shop falls back to the pieces' videos when empty) */
+  bundleVideos?: string[];
 }
 
 /** Abaya length and recommended wearer height for each standard size, in cm (same values as the old lengths 52–60). */

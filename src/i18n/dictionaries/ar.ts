@@ -186,6 +186,7 @@ const ar: Dictionary = {
     frontView: "منظر أمامي",
     detailView: "منظر التفاصيل",
     photoN: (n: number) => `صورة ${n}`,
+    videoN: (n: number) => `فيديو ${n}`,
     chooseSize: "اختاري مقاسكِ من فضلكِ.",
     lowStock: (n) => (n === 1 ? "بقيت قطعة واحدة فقط بهذا المقاس" : `بقيت ${n} قطع فقط بهذا المقاس`),
     sizeUnavailableInColor: "غير متوفر بهذا اللون",

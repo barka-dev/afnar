@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STORE } from "@/lib/config";
 import { logout } from "../actions";
+import Logo from "@/components/Logo";
 
 const LINKS = [
   { href: "/admin", label: "Tableau de bord", icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
@@ -20,11 +21,14 @@ export default function AdminNav({ newOrders }: { newOrders: number }) {
   return (
     <aside className="sticky top-0 z-30 border-b border-stone/70 bg-ivory/95 backdrop-blur lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-e">
       <div className="flex h-14 items-center justify-between px-4 lg:h-20 lg:px-6">
-        <Link href="/admin" className="leading-none">
-          <span dir="ltr" className="font-serif text-2xl tracking-[0.3em]">
-            {STORE.name}
+        <Link href="/admin" className="flex items-center gap-3 leading-none">
+          <Logo variant="secondary" label={STORE.name} className="h-10 lg:h-12" />
+          <span>
+            <span dir="ltr" className="font-serif text-2xl tracking-[0.3em]">
+              {STORE.name}
+            </span>
+            <span className="block text-[0.6rem] uppercase tracking-[0.3em] text-gold-dark">Admin</span>
           </span>
-          <span className="block text-[0.6rem] uppercase tracking-[0.3em] text-gold-dark">Admin</span>
         </Link>
         <div className="flex items-center gap-1 lg:hidden">
           <a href="/" target="_blank" className="rounded-md px-3 py-2 text-xs text-muted hover:bg-sand hover:text-ink">
