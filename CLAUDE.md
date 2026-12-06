@@ -37,6 +37,7 @@ Run `npm run lint` after changes. Use npm (`package-lock.json`); there is no pnp
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Uploads (Cloudflare R2). Without them, dev saves to `public/uploads/` (gitignored); production refuses uploads. The bucket needs a CORS rule allowing `PUT` with `content-type` from the site's origins. |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Order notifications; chat id can be a comma-separated list. If unset: dev logs orders to the terminal, production refuses them. |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Store WhatsApp for contact links (`2126XXXXXXXX`). |
+| `SECRETS_SCAN_OMIT_KEYS` | Netlify only: `NEXT_PUBLIC_WHATSAPP_NUMBER,R2_PUBLIC_URL,SITE_URL,R2_BUCKET`. These public values end up in the built pages; without this, Netlify's secret scanning fails the build ("Build script returned non-zero exit code: 2"). Add any new public env var here. |
 | `SITE_URL` | Base for the dashboard link in Telegram messages (`https://afnarhijab.com`); falls back to Netlify's `URL`. |
 
 ## Layout

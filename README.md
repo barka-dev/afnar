@@ -44,7 +44,7 @@ Everything below is free except the domain (about $10–11 a year).
    - *R2 → Manage API tokens* → create a token with **Object Read & Write** on `afnar-media` only. Note the *Access Key ID*, *Secret Access Key* and your *Account ID*.
 3. **Database:** keep the Neon project (neon.tech). Copy its pooled connection string.
 4. **Hosting (Netlify):** sign up with GitHub → *Add new project* → import this repository. In *Project configuration → Environment variables* add:
-   `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `SITE_URL=https://afnarhijab.com`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=afnar-media`, `R2_PUBLIC_URL=https://media.afnarhijab.com`. Then deploy.
+   `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `SITE_URL=https://afnarhijab.com`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=afnar-media`, `R2_PUBLIC_URL=https://media.afnarhijab.com`, and `SECRETS_SCAN_OMIT_KEYS=NEXT_PUBLIC_WHATSAPP_NUMBER,R2_PUBLIC_URL,SITE_URL,R2_BUCKET` (these values are public and appear in the pages; without this, Netlify's secret scanning stops the build). Then deploy.
 5. **Connect the domain:** Netlify → *Domain management* → add `afnarhijab.com` (and `www`). In Cloudflare → *DNS*, add the records Netlify shows (a `CNAME` for the root, which Cloudflare flattens, and one for `www`, both pointing to `<your-site>.netlify.app`) with the proxy **off (grey cloud, "DNS only")**, so Netlify can issue the HTTPS certificate.
 6. **Email (optional, free):** Cloudflare → *Email Routing* → forward `contact@afnarhijab.com` to your Gmail.
 

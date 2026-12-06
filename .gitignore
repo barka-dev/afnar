@@ -10,3 +10,4 @@ public/uploads/
 __pycache__/
 *.pyc
 backups/
+.netlify/
