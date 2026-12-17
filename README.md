@@ -72,6 +72,16 @@ The site already gives search engines what they need: a sitemap (`https://afnarh
 
 Results come in weeks, not days. What helps most afterwards: an Arabic description for every product and category in the admin (it becomes the text Google shows), real photos, and reviews linked to their product (they show as stars in Google).
 
+## Meta Pixel (Facebook / Instagram ads)
+
+The site sends the **AFNAR Pixel** (id `3037139066652455`) what visitors do, so ads can be measured and optimized for orders: page views, product views, add to cart, checkout opened, and **Purchase** when an order is placed (value = order total in MAD). It only runs on `afnarhijab.com`: localhost and Netlify previews send nothing. The admin is never tracked.
+
+To finish the setup (once):
+
+1. **Conversions API** (strongly recommended): Events Manager → *AFNAR Pixel* → *Settings* → *Conversions API* → *Generate access token*. Put it in Netlify as `META_CAPI_TOKEN` (it is secret: never paste it in the code or in a chat). The server then also reports each order to Meta, so purchases blocked in the browser (ad blockers, iPhone) are still counted. Meta sees the same order id from both sides and counts it once.
+2. **Verify the domain**: Business Settings → *Brand safety* → *Domains* → add `afnarhijab.com` → DNS TXT method → add the record in Cloudflare → DNS.
+3. **Check it works**: Events Manager → *Test events* → open the site; you should see PageView, ViewContent… To test the server events, put the test code shown there in Netlify as `META_CAPI_TEST_CODE`, place a test order, then **remove** the variable (and cancel the test order in the admin).
+
 ## Configuration
 
 | What | Where |
@@ -79,6 +89,7 @@ Results come in weeks, not days. What helps most afterwards: an Arabic descripti
 | Store WhatsApp (contact links) | `NEXT_PUBLIC_WHATSAPP_NUMBER` in `.env.local` (format `2126XXXXXXXX`) |
 | Database, uploads, admin password | `DATABASE_URL`, `R2_*`, `ADMIN_PASSWORD` in `.env.local` / Netlify |
 | Where orders are sent (Telegram bot) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` in `.env.local` |
+| Meta Pixel id / Conversions API | `src/lib/meta-pixel.ts`; `META_CAPI_TOKEN` in Netlify |
 | Telegram message and the customer's confirmation text | `src/lib/server/telegram.ts` |
 | Delivery fees, free-delivery threshold, delivery times | `src/lib/config.ts` → `SHIPPING` |
 | Products, categories, stock, reviews | Admin dashboard → `/admin` |

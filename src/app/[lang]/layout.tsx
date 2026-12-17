@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { notFound } from "next/navigation";
 import "@fontsource/cormorant-garamond/300.css";
 import "@fontsource/cormorant-garamond/400.css";
@@ -23,6 +24,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import WhatsAppFloat from "@/components/WhatsAppFloat";
+import MetaPixel from "@/components/MetaPixel";
+import { PIXEL_LOADER } from "@/lib/meta-pixel";
 import { CatalogProvider } from "@/context/CatalogContext";
 import { getCategories, getProducts } from "@/lib/server/catalog";
 import { comingSoonSlugs } from "@/lib/products";
@@ -71,6 +74,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={meta.htmlLang} dir={meta.dir}>
       <body className="min-h-screen">
+        {/* Meta Pixel (ads): loads only on afnarhijab.com, see src/lib/meta-pixel.ts */}
+        <Script id="meta-pixel" strategy="beforeInteractive">
+          {PIXEL_LOADER}
+        </Script>
+        <MetaPixel />
         <I18nProvider locale={lang}>
           <CatalogProvider products={products} categories={categories}>
             <CartProvider>

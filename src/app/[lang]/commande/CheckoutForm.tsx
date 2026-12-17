@@ -15,6 +15,7 @@ import { colorLabel, productName, sizeLabel } from "@/lib/products";
 import { useBottomBarFlag, useOutOfView, useScrollLock } from "@/lib/useScrollLock";
 import { normalizeMoroccanPhone } from "@/lib/format";
 import { LAST_ORDER_KEY, type OrderRequest, type OrderResponse } from "@/lib/order";
+import { CURRENCY, track } from "@/lib/meta-pixel";
 
 type Errors = Partial<Record<"fullName" | "phone" | "city" | "address", string>>;
 type Form = { fullName: string; phone: string; city: string; address: string; note: string };
@@ -62,6 +63,21 @@ export default function CheckoutForm() {
       /* ignore */
     }
   }, [form, phase]);
+
+  // Meta Pixel: checkout opened with a non-empty cart (once per visit of the page)
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (!hydrated || items.length === 0 || checkoutTracked.current) return;
+    checkoutTracked.current = true;
+    track("InitiateCheckout", {
+      content_ids: items.map((i) => i.slug),
+      content_type: "product",
+      contents: items.map((i) => ({ id: i.slug, quantity: i.qty, item_price: i.product.price })),
+      num_items: items.reduce((n, i) => n + i.qty, 0),
+      value: subtotal,
+      currency: CURRENCY,
+    });
+  }, [hydrated, items, subtotal]);
 
   // Lock the page only while sending; once sent, nothing is left behind to scroll and the thank-you page starts at the top.
   useScrollLock(phase === "sending");
@@ -154,6 +170,21 @@ export default function CheckoutForm() {
 
     // Sent: show the thank-you page. (The "sending" screen stays up until it appears.)
     setPhase("done");
+    // Meta Pixel: the order counts as a purchase when placed (cash on delivery). The server sends the same
+    // event with the same id (the order ref) through the Conversions API; Meta keeps one.
+    const o = res.order;
+    track(
+      "Purchase",
+      {
+        content_ids: o.lines.map((l) => l.slug ?? l.name),
+        content_type: "product",
+        contents: o.lines.map((l) => ({ id: l.slug ?? l.name, quantity: l.qty, item_price: l.unitPrice })),
+        num_items: o.lines.reduce((n, l) => n + l.qty, 0),
+        value: o.total,
+        currency: CURRENCY,
+      },
+      o.ref
+    );
     try {
       sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(res.order));
       sessionStorage.removeItem(DRAFT_KEY);

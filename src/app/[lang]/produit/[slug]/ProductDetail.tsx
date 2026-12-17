@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { shippingText } from "@/i18n";
 import { useBottomBarFlag, useOutOfView } from "@/lib/useScrollLock";
 import { useCatalog } from "@/context/CatalogContext";
+import { CURRENCY, track } from "@/lib/meta-pixel";
 import {
   categoryName,
   colorLabel,
@@ -57,6 +58,18 @@ export default function ProductDetail({ product }: { product: Product }) {
   const actionsRef = useRef<HTMLDivElement>(null);
   const sizesRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
+
+  // Meta Pixel: product viewed
+  useEffect(() => {
+    track("ViewContent", {
+      content_ids: [product.slug],
+      content_type: "product",
+      content_name: product.name,
+      content_category: product.category,
+      value: product.price,
+      currency: CURRENCY,
+    });
+  }, [product.slug, product.name, product.category, product.price]);
 
   // Mobile/tablet: show a sticky "add to cart" bar once the main buttons have scrolled out of view (above).
   const showBar = useOutOfView(actionsRef, "above");
@@ -112,6 +125,14 @@ export default function ProductDetail({ product }: { product: Product }) {
       return;
     }
     addItem({ slug: product.slug, color: color.name, size, qty });
+    track("AddToCart", {
+      content_ids: [product.slug],
+      content_type: "product",
+      content_name: product.name,
+      contents: [{ id: product.slug, quantity: qty, item_price: product.price }],
+      value: product.price * qty,
+      currency: CURRENCY,
+    });
     if (goToCheckout) {
       router.push(href("/commande"));
       return;

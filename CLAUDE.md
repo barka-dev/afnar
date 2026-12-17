@@ -39,6 +39,7 @@ Run `npm run lint` after changes. Use npm (`package-lock.json`); there is no pnp
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Store WhatsApp for contact links (`2126XXXXXXXX`). |
 | `SECRETS_SCAN_OMIT_KEYS` | Netlify only: `NEXT_PUBLIC_WHATSAPP_NUMBER,R2_PUBLIC_URL,SITE_URL,R2_BUCKET`. These public values end up in the built pages; without this, Netlify's secret scanning fails the build ("Build script returned non-zero exit code: 2"). Add any new public env var here. |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional: search-console ownership `<meta>` tags. Prefer the DNS TXT method in Cloudflare instead; if you use these, add them to `SECRETS_SCAN_OMIT_KEYS` (they end up in the pages). |
+| `META_CAPI_TOKEN`, `META_CAPI_TEST_CODE` | Optional: Meta Conversions API (server-side Purchase). Secret token; without it only the browser pixel reports. The test code routes events to Events Manager → Test events; remove it after testing. |
 | `SITE_URL` | Base for the dashboard link in Telegram messages (`https://afnarhijab.com`); falls back to Netlify's `URL`. |
 
 ## Layout
@@ -141,6 +142,13 @@ The browser sends only slugs, colours, sizes, quantities and customer details. T
 - Categories are indexable pages: `/boutique?categorie=<slug>` has its own title, description and canonical.
 - `src/app/sitemap.ts` (home, shop, categories with products, every product with its photos, reviews, exchange; revalidated hourly), `robots.ts` (blocks `/admin`, `/api/`, `/commande`, `/merci`), `manifest.ts`. `/commande` and `/merci` are `noindex`; `proxy.ts` sends `X-Robots-Tag: noindex` on `*.netlify.app` (deploy previews).
 - A new public page: add it to `sitemap.ts` and give it `pageMeta`.
+
+### Meta Pixel (ads tracking)
+- Pixel id `META_PIXEL_ID` in `src/lib/meta-pixel.ts` (public; `NEXT_PUBLIC_META_PIXEL_ID` overrides it, and would then need adding to `SECRETS_SCAN_OMIT_KEYS`). The loader (`PIXEL_LOADER`) is a `beforeInteractive` `<Script>` in `[lang]/layout.tsx`, so the admin is never tracked. It only runs when the host is `afnarhijab.com` (`PIXEL_HOST_RE`): dev and deploy previews send nothing (dev logs events to the console).
+- Meta's automatic SPA tracking is off (`fbq.disablePushState`); `components/MetaPixel.tsx` sends a PageView on each client navigation.
+- Events: `ViewContent` + `AddToCart` (ProductDetail), `InitiateCheckout` (CheckoutForm, once per visit), `Purchase` when the order is accepted (CheckoutForm), currency `MAD`, content ids = product slugs. Send events with `track()` from `lib/meta-pixel.ts`, never `window.fbq` directly.
+- The order API also sends `Purchase` server-side (`lib/server/meta-capi.ts`, inside `after()`), with hashed phone/name/city, when `META_CAPI_TOKEN` is set. Both sides use the order ref as event id, so Meta deduplicates them: keep it that way.
+- Cash on delivery: a Purchase is counted when the order is placed, not when it is delivered (the owner's choice, December 2026).
 
 ### Accessibility (WCAG 2.2 AA)
 - Text contrast at least 4.5:1 (3:1 for large text and icons). Gold text on light backgrounds is `text-gold-dark` (`#7d6138`); `gold` and `gold-logo` (`#8c6d3f`, the logo) are for lines, icons and the logo only. Grey text: `text-muted` at its lightest. On ink: `text-ivory/60` or stronger, gold as `gold-light`.

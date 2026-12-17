@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { DEFAULT_LOCALE, hasLocale } from "@/i18n/config";
 import { MOROCCAN_CITIES } from "@/lib/cities";
 import { shippingFee } from "@/lib/config";
@@ -9,6 +9,7 @@ import type { OrderLine, OrderPayload, OrderRequest, OrderResponse } from "@/lib
 import { buildOrderMessage, sendOrderToTelegram } from "@/lib/server/telegram";
 import { TAGS, readProducts } from "@/lib/server/catalog";
 import { createOrder, markNotified } from "@/lib/server/orders";
+import { sendPurchaseToMeta } from "@/lib/server/meta-capi";
 
 /**
  * Receives an order from the checkout, re-checks it against the catalogue (prices, stock, city, phone),
@@ -134,5 +135,7 @@ export async function POST(request: Request) {
   }
   if (!result.ok) console.error(`[order] ${order.ref} saved (#${orderId}) but Telegram failed: ${result.error}`);
   else console.info(`[order] ${order.ref} ${orderId ? `saved #${orderId}` : "NOT saved"}, sent via ${result.via} (${order.total} DH)`);
+  // 3. Tell Meta (ads) about the purchase, after the reply so the customer doesn't wait. Off without META_CAPI_TOKEN.
+  after(() => sendPurchaseToMeta(order, request));
   return reply({ ok: true, order });
 }
