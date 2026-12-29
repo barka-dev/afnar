@@ -8,7 +8,7 @@ export const STORE = {
   city: "Casablanca",
   // Store WhatsApp for the contact links on the site. International format, no "+" and no spaces.
   // Overridable with NEXT_PUBLIC_WHATSAPP_NUMBER. (Orders are sent to Telegram: see src/lib/server/telegram.ts.)
-  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "212664553194",
+  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "212663636206",
   email: "contact@afnarhijab.com",
   instagram: "https://www.instagram.com/afnar.hijab/",
   facebook: "https://web.facebook.com/afnar.hijab",
