@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { STORE } from "@/lib/config";
-import { CURRENCY, META_PIXEL_ID } from "@/lib/meta-pixel";
+import { CURRENCY, META_PIXEL_ID, VISITOR_COOKIE } from "@/lib/meta-pixel";
 import type { OrderPayload } from "@/lib/order";
 
 /**
@@ -39,6 +39,9 @@ export async function sendPurchaseToMeta(order: OrderPayload, request: Request):
   const ua = h.get("user-agent");
   const fbp = cookie(h.get("cookie"), "_fbp");
   const fbc = cookie(h.get("cookie"), "_fbc");
+  // Random visitor id written by PIXEL_LOADER; the pixel sends the same value, so Meta links the two sides
+  const vid = cookie(h.get("cookie"), VISITOR_COOKIE);
+  const externalId = vid && /^[0-9a-f]{64}$/.test(vid) ? vid : undefined;
 
   const user_data: Record<string, unknown> = {
     // 0612345678 → 212612345678
@@ -51,6 +54,7 @@ export async function sendPurchaseToMeta(order: OrderPayload, request: Request):
     ...(ua ? { client_user_agent: ua } : {}),
     ...(fbp ? { fbp } : {}),
     ...(fbc ? { fbc } : {}),
+    ...(externalId ? { external_id: [externalId] } : {}),
   };
 
   const body = {
